@@ -124,6 +124,10 @@ done
 (`arm-linux-gnueabi`, `cortex_a5`, `-nostdlib -ffreestanding`). The `.so` files are
 build artifacts — they're git-ignored, never committed.
 
+Every push builds all helpers in CI ([`build.yml`](.github/workflows/build.yml)):
+
+![CI build passing — all helpers compiled to ARM ELF](docs/ci-passing.png)
+
 ## Use
 
 1. Camera in **Mass Storage** USB mode, connected.

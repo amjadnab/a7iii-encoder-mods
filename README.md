@@ -37,6 +37,8 @@ to firmware 4.04 and must not be used on any other version.**
 |---|---|---|---|
 | **194M 4:2:2** | `hd-br194` | HD 50M → 194M ceiling, all of 24/25/30/50/60p | ✅ C0020 = 109M VBR |
 | **4K 150M** | `uhd-br150` | 4K 97M → 150M (stays 8-bit 4:2:0) | ✅ C0024 = 149M |
+| **4K 300M** | `uhd-br300` | 4K 97M → 300M (needs a fast UHS-I card) | ✅ C0045 = 297M |
+| **4K all-intra** | `uhd-alli` | 4K 24/25/30p GOP=1, every frame I (use `uhd-alli-300` to pair with 300M) | ✅ C0045 = 100% I |
 | **Short GOP** | `hd-gop6` | I-frame every 6 on 24/25/30p (cleaner grades/edits) | ✅ I every 6 |
 | **100p 300M** | `hd100-300m` | 100p/120p to 300M (needs 4:2:2 first) | ✅ 292M 4:2:2 |
 | HD 50M base | `hd50` | restores HD 50M record rows if needed | ✅ |
@@ -44,6 +46,12 @@ to firmware 4.04 and must not be used on any other version.**
 
 Apply **4:2:2 first** (`hdcomp0`, from Arcane Lantern's kit) — the bitrate mods
 raise the ceiling; 4:2:2 chroma comes from that component. Each `-off` reverts.
+
+All-intra needs enough bitrate to hold up: pair HD with `hd-br194` and 4K with
+`uhd-br300` (the `uhd-alli-300` command applies both). Experimental, not yet
+camera-verified: **`hd-alli`** (HD all-intra) — built, same transform as the
+verified 4K one, but unshot. **4K 50p is not possible** (no firmware record and
+the sensor can't read 4K at 50fps) — see [FINDINGS.md](FINDINGS.md).
 
 ## What doesn't work (documented so you don't repeat it)
 
@@ -78,7 +86,7 @@ git clone https://github.com/ma1co/Sony-PMCA-RE tools/Sony-PMCA-RE   # USB trans
 
 # 3. Build the helpers (see Build below for one-mod builds)
 cd helper
-for m in hd_br194 uhd_br150 hd_gop6 hd100_300m hd50 hd100; do
+for m in hd_br194 uhd_br150 uhd_br300 uhd_alli hd_alli hd_gop6 hd100_300m hd50 hd100; do
   ./build.sh $m.c libJit_${m}_apply.so
   ./build.sh $m.c libJit_${m}_putback.so -DPUTBACK
 done
@@ -114,7 +122,7 @@ cd helper
 
 ```sh
 cd helper
-for m in hd_br194 uhd_br150 hd_gop6 hd100_300m hd50 hd100; do
+for m in hd_br194 uhd_br150 uhd_br300 uhd_alli hd_alli hd_gop6 hd100_300m hd50 hd100; do
   ./build.sh $m.c libJit_${m}_apply.so
   ./build.sh $m.c libJit_${m}_putback.so -DPUTBACK
 done

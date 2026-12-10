@@ -4,6 +4,19 @@ All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com). Every mod listed under **Added**
 was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 
+## [0.2.0] — 2026-12-10
+
+### Added
+- **4K 300M** (`uhd-br300`) — 4K 97M → 300M (stays 8-bit 4:2:0; needs a fast UHS-I card). Verified: C0045 = 297M.
+- **4K all-intra** (`uhd-alli`) — 4K 24/25/30p GOP=1, every frame an I-frame. `uhd-alli-300` applies it with 300M in one go. Verified: C0045 = 100% I-frames (3840×2160 25p, 297M). First time this body shoots 4K all-intra.
+- **av-cam record map**: all-intra needs M=1/N=1/2N=2 (not just N); params block sits 0x1a before the bitrate field ([FINDINGS.md](FINDINGS.md)).
+
+### Documented (built, not yet camera-verified)
+- **HD all-intra** (`hd-alli`, pair with `hd-br194` via `hd-alli-194`) — same transform as the verified 4K all-intra, on the HD records. Compiles; unshot.
+
+### Documented (does not work)
+- **4K 50p** — no firmware record exists and the sensor can't read 4K at 50fps. Hardware-blocked, like 4K HFR / open-gate.
+
 ## [0.1.0] — 2026-12-10
 
 First public release.
@@ -26,4 +39,5 @@ First public release.
 ### Credits
 Based on [Arcane Lantern](https://github.com/ArcaneLantern)'s a7 III open-gate test kit (jiritsu method, m3og framework, `hdcomp0`/`hd120` components). Uses [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) by ma1co.
 
+[0.2.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.2.0
 [0.1.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.1.0

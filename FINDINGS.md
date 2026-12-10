@@ -35,8 +35,19 @@ GOP is the `N` / `2N` pair in the params block at `r+0x08`.
 | 0x19 | HD 100M 100p | | | |
 
 The exact patch sites per mod are in the helper sources:
-`hd_br194.c` (HD 50M rows 0x1c–0x20), `uhd_br150.c` (4K rows 0x02/0x03/0x06),
-`hd_gop6.c` (30/25/24p rows), `hd100_300m.c` (100p/120p).
+`hd_br194.c` (HD 50M rows 0x1c–0x20), `uhd_br150.c` / `uhd_br300.c` (4K rows
+0x02/0x03/0x06), `hd_gop6.c` (30/25/24p rows), `hd100_300m.c` (100p/120p),
+`uhd_alli.c` / `hd_alli.c` (all-intra).
+
+### All-intra (GOP = 1)
+
+For every frame to be an I-frame, set the params block to **M=1, N=1, 2N=2** —
+not just `N`. `M` is the B-frame distance; leaving it at the stock 3 while N=1
+gives `M > N`, which the encoder rejects. The params bytes sit **0x1a before the
+record's bitrate field** (handy when you have the bitrate address but not the
+record base): 4K bitrate `0x63e3408c`/`0x40f0`/`0x421c` → params M at
+`0x4070`/`0x40d4`/`0x4200`, with N at +2 and 2N at +4. All-intra is bitrate-hungry
+— pair it with the 300M (4K) or 194M (HD) mod or the picture falls apart.
 
 ## Negative result 1 — 25p 6K oversample tiles 3×
 
@@ -67,3 +78,15 @@ Zeroing the `yc_mode`/comp blocks enables an uncompressed ~1.2 Gbps 1080p 4:2:2
 path. A UHS-I card (~800 Mbps sustained) cannot record it, so it never writes to
 SD. The compressed 4:2:2 path (from the chroma rows) is the usable one. Dead end
 on this card class.
+
+## Negative result 3 — 4K 50p is not possible
+
+A read-only dump of the whole UHD record block and the sensor-mode dispatcher
+shows the record table holds **only 97M records at ≤30p** (24/25/30p, `M=3`). The
+higher-framerate entries in the same region (`M=2`, N=60/48) are the **HD**
+120p/100p records, not 4K. There is no 4K 50p record to patch.
+
+Even synthesizing one wouldn't help: the a7 III reads the full 4K sensor area at
+≤30p, and 50/60p only via a reduced readout that this sensor doesn't offer for
+4K. So 4K 50p is blocked at the hardware level, same class as 4K HFR and true
+open-gate. Not pursued.

@@ -26,7 +26,7 @@ jobs:
         working-directory: helper
         run: |
           set -e
-          for m in hd_br194 uhd_br150 hd_gop6 hd100_300m hd50 hd100; do
+          for m in hd_br194 uhd_br150 uhd_br300 uhd_alli hd_alli hd_gop6 hd100_300m hd50 hd100; do
             echo "::group::$m"
             ./build.sh $m.c libJit_${m}_apply.so
             ./build.sh $m.c libJit_${m}_putback.so -DPUTBACK

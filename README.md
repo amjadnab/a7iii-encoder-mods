@@ -61,6 +61,31 @@ See **[FINDINGS.md](FINDINGS.md)**:
 - Arcane Lantern's `hdcomp0` (4:2:2) and `hd120` components for the full set —
   get them from [their kit](https://github.com/ArcaneLantern).
 
+## Install
+
+```sh
+# 1. Get the kit
+git clone https://github.com/amjadnab/a7iii-encoder-mods
+cd a7iii-encoder-mods
+
+# 2. Dependencies
+pip install ziglang                                        # ARM cross-compiler
+git clone https://github.com/ma1co/Sony-PMCA-RE tools/Sony-PMCA-RE   # USB transport
+#   macOS: brew install libusb        Linux: sudo apt install libusb-1.0-0
+
+# 3. Build the helpers (see Build below for one-mod builds)
+cd helper
+for m in hd_br194 uhd_br150 hd_gop6 hd100_300m hd50 hd100; do
+  ./build.sh $m.c libJit_${m}_apply.so -DMODE_APPLY=1
+  ./build.sh $m.c libJit_${m}_putback.so
+done
+cd ..
+```
+
+That's it — no system install, nothing written to your machine's config. Run mods
+straight from the repo folder with `sudo ./run.sh <mod>` (see [Use](#use)). To
+remove, delete the folder; nothing persists.
+
 ## Build
 
 The helpers are bare-metal ARM (EABI, no libc), cross-compiled with

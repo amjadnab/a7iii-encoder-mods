@@ -31,6 +31,8 @@ to firmware 4.04 and must not be used on any other version.**
 
 ## What works (verified on camera)
 
+![Mods table — verified encoder mods for the a7 III](docs/mods-table.png)
+
 | Mod | command | effect | verified |
 |---|---|---|---|
 | **194M 4:2:2** | `hd-br194` | HD 50M → 194M ceiling, all of 24/25/30/50/60p | ✅ C0020 = 109M VBR |

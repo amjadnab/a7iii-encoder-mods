@@ -8,6 +8,8 @@ RAM-only video-encoder upgrades for the Sony a7 III: higher bitrate, 4:2:2 at
 higher rates, and short-GOP, applied over USB in service mode. **Nothing is
 written to flash. Every change reverts when you pull the battery.**
 
+See [CHANGELOG.md](CHANGELOG.md) for what's shipped.
+
 > **Based on [Arcane Lantern](https://github.com/ArcaneLantern)'s a7 III
 > open-gate test kit.** This project reuses Arcane Lantern's jiritsu claim-race
 > method, their m3og helper framework, and their 4:2:2 (`hdcomp0`) and 120p

@@ -90,3 +90,22 @@ Even synthesizing one wouldn't help: the a7 III reads the full 4K sensor area at
 ≤30p, and 50/60p only via a reduced readout that this sensor doesn't offer for
 4K. So 4K 50p is blocked at the hardware level, same class as 4K HFR and true
 open-gate. Not pursued.
+
+## Negative result 4 — HFR all-intra aborts (CPB overflow)
+
+All-intra works on the 24/25/30p records (`hd_alli`, `uhd_alli`) but **not on the
+high-framerate records**. A scan gave the HFR GOP params — 120p `2/60/120`,
+100p `2/48/96`, 60p `3/30/60`, 50p `3/24/48` — and a helper (`hfr_alli`, 12
+sites) flipped all four to `M=1/N=1/2N=2` cleanly in RAM. But recording aborts
+after **<1 second** with the camera's *"Recovering data"* card-rebuild screen.
+
+The wall is the **CPB (coded-picture-buffer / VBV) ceiling**, not the average
+bitrate or card speed (too fast to be a card fill). At 50/60p all-intra there are
+twice the I-frames per second as at 25/30p, so the instantaneous buffer overflows
+immediately. 194M average (`hd_br194`) isn't enough headroom, and the 100/120p
+records were still at stock 100M.
+
+To make HFR all-intra viable you'd need to raise the per-record **CPB fields**
+(cpb1 at bitrate+0x04, cpb2 at bitrate+0x0c) together with the bitrate (300M+),
+not just the GOP params. The scan addresses and `hfr_alli` helper are kept for
+that future pass; the mod is **not shipped** as working.

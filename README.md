@@ -1,5 +1,6 @@
 # a7 III encoder mods (ILCE-7M3, firmware 4.04)
 
+[![build helpers](https://github.com/amjadnab/a7iii-encoder-mods/actions/workflows/build.yml/badge.svg)](https://github.com/amjadnab/a7iii-encoder-mods/actions/workflows/build.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3--only-blue.svg)](LICENSE)
 ![Firmware 4.04](https://img.shields.io/badge/firmware-4.04-informational)
 ![RAM-only](https://img.shields.io/badge/RAM--only-reverts%20on%20battery%20pull-success)
@@ -76,8 +77,8 @@ git clone https://github.com/ma1co/Sony-PMCA-RE tools/Sony-PMCA-RE   # USB trans
 # 3. Build the helpers (see Build below for one-mod builds)
 cd helper
 for m in hd_br194 uhd_br150 hd_gop6 hd100_300m hd50 hd100; do
-  ./build.sh $m.c libJit_${m}_apply.so -DMODE_APPLY=1
-  ./build.sh $m.c libJit_${m}_putback.so
+  ./build.sh $m.c libJit_${m}_apply.so
+  ./build.sh $m.c libJit_${m}_putback.so -DPUTBACK
 done
 cd ..
 ```
@@ -103,8 +104,8 @@ git clone https://github.com/ma1co/Sony-PMCA-RE tools/Sony-PMCA-RE   # USB trans
 
 ```sh
 cd helper
-./build.sh hd_br194.c libJit_hd_br194_apply.so   -DMODE_APPLY=1   # apply
-./build.sh hd_br194.c libJit_hd_br194_putback.so                  # putback
+./build.sh hd_br194.c libJit_hd_br194_apply.so              # apply (no flag)
+./build.sh hd_br194.c libJit_hd_br194_putback.so -DPUTBACK  # putback
 ```
 
 **Build everything** (apply + putback for every mod):
@@ -112,8 +113,8 @@ cd helper
 ```sh
 cd helper
 for m in hd_br194 uhd_br150 hd_gop6 hd100_300m hd50 hd100; do
-  ./build.sh $m.c libJit_${m}_apply.so   -DMODE_APPLY=1
-  ./build.sh $m.c libJit_${m}_putback.so
+  ./build.sh $m.c libJit_${m}_apply.so
+  ./build.sh $m.c libJit_${m}_putback.so -DPUTBACK
 done
 ```
 

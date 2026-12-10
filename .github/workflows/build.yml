@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 amjadnab
+name: build helpers
+
+on:
+  push:
+    paths: ['helper/**', '.github/workflows/build.yml']
+  pull_request:
+    paths: ['helper/**', '.github/workflows/build.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install ziglang cross-compiler
+        run: pip install ziglang
+
+      - name: Build helpers (apply + putback)
+        working-directory: helper
+        run: |
+          set -e
+          for m in hd_br194 uhd_br150 hd_gop6 hd100_300m hd50 hd100; do
+            echo "::group::$m"
+            ./build.sh $m.c libJit_${m}_apply.so
+            ./build.sh $m.c libJit_${m}_putback.so -DPUTBACK
+            echo "::endgroup::"
+          done
+          # Negative-finding helper (documented dead end) — verify it still compiles
+          ./build.sh m3pipe1_25p.c libJit_oversample25p_apply.so   -DMODE_APPLY=1
+          ./build.sh m3pipe1_25p.c libJit_oversample25p_putback.so -DMODE_APPLY=0
+
+      - name: Check outputs are ARM ELF shared objects
+        working-directory: helper
+        run: |
+          set -e
+          for so in libJit_*.so; do
+            file "$so"
+            file "$so" | grep -q "ELF 32-bit LSB" || { echo "::error::$so is not an ARM ELF"; exit 1; }
+          done
+
+      - name: Upload built helpers
+        uses: actions/upload-artifact@v4
+        with:
+          name: helpers-arm
+          path: helper/libJit_*.so
+          retention-days: 14

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com). Every mod listed under **Added**
 was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 
+## [0.2.1] — 2026-12-10
+
+### Changed
+- **HD all-intra** (`hd-alli`) promoted to verified — C0047 = 1920×1080 25p, 100% I-frames. Was shipped unverified in 0.2.0.
+
 ## [0.2.0] — 2026-12-10
 
 ### Added
@@ -39,5 +44,6 @@ First public release.
 ### Credits
 Based on [Arcane Lantern](https://github.com/ArcaneLantern)'s a7 III open-gate test kit (jiritsu method, m3og framework, `hdcomp0`/`hd120` components). Uses [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) by ma1co.
 
+[0.2.1]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.2.1
 [0.2.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.2.0
 [0.1.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.1.0

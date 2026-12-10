@@ -1,5 +1,9 @@
 # a7 III encoder mods (ILCE-7M3, firmware 4.04)
 
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3--only-blue.svg)](LICENSE)
+![Firmware 4.04](https://img.shields.io/badge/firmware-4.04-informational)
+![RAM-only](https://img.shields.io/badge/RAM--only-reverts%20on%20battery%20pull-success)
+
 RAM-only video-encoder upgrades for the Sony a7 III: higher bitrate, 4:2:2 at
 higher rates, and short-GOP, applied over USB in service mode. **Nothing is
 written to flash. Every change reverts when you pull the battery.**
@@ -57,12 +61,38 @@ See **[FINDINGS.md](FINDINGS.md)**:
 
 ## Build
 
+The helpers are bare-metal ARM (EABI, no libc), cross-compiled with
+[ziglang](https://ziglang.org) so they build on any host without an ARM toolchain.
+
+**Prerequisites**
+
+```sh
+pip install ziglang                                         # the cross-compiler
+git clone https://github.com/ma1co/Sony-PMCA-RE tools/Sony-PMCA-RE   # USB transport
+# macOS: brew install libusb   |   Linux: apt install libusb-1.0-0
+```
+
+**Build one mod** (each source builds two `.so` — apply and putback):
+
 ```sh
 cd helper
-./build.sh hd_br194.c   libJit_hd_br194_apply.so   -DMODE_APPLY=1
-./build.sh hd_br194.c   libJit_hd_br194_putback.so  # putback build
-# ...same for uhd_br150, hd_gop6, hd100_300m, hd50, hd100
+./build.sh hd_br194.c libJit_hd_br194_apply.so   -DMODE_APPLY=1   # apply
+./build.sh hd_br194.c libJit_hd_br194_putback.so                  # putback
 ```
+
+**Build everything** (apply + putback for every mod):
+
+```sh
+cd helper
+for m in hd_br194 uhd_br150 hd_gop6 hd100_300m hd50 hd100; do
+  ./build.sh $m.c libJit_${m}_apply.so   -DMODE_APPLY=1
+  ./build.sh $m.c libJit_${m}_putback.so
+done
+```
+
+`build.sh` invokes `python3 -m ziglang cc` with the a7 III target flags
+(`arm-linux-gnueabi`, `cortex_a5`, `-nostdlib -ffreestanding`). The `.so` files are
+build artifacts — they're git-ignored, never committed.
 
 ## Use
 

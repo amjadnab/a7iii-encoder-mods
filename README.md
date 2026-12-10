@@ -142,6 +142,32 @@ bitrate ×64, CPB shift, GOP N/2N, chroma) is documented in
 [FINDINGS.md](FINDINGS.md). The claim race and helper transport are Arcane
 Lantern's method.
 
+## Contributing
+
+Mods and fixes welcome. By the GPL-3.0 §7 terms in [NOTICE](NOTICE), a few rules
+are non-negotiable:
+
+- **Stay GPL-3.0-only.** This is a derivative of Arcane Lantern's work — it can't
+  be relicensed (no MIT/Apache/closed), and neither can your contribution.
+- **Keep the attribution.** Don't strip the `Copyright (C) 2026 Arcane Lantern`
+  lines, LICENSE, NOTICE, or the credit banner `run.sh` prints. New files carry an
+  SPDX header: `SPDX-License-Identifier: GPL-3.0-only`, your copyright line, and
+  the Arcane Lantern line if the file builds on their framework.
+- **Credit truthfully, promote never.** State what's based on Arcane Lantern's
+  work; don't present their parts as your own, and don't use the "Arcane Lantern"
+  name to promote anything or in a fork name.
+- **Mark your changes** and say they're based on Arcane Lantern's work.
+
+Technical bar:
+
+- **Verify on camera before claiming a mod works.** "Built" ≠ "tested". Put the
+  proof (clip, bitrate readout, frame) in the PR; unverified mods go under
+  *Documented* in [CHANGELOG.md](CHANGELOG.md), not the working table.
+- **Never commit firmware, dumps, `.so`/`.bin`, or anything with a camera serial.**
+  The `.gitignore` blocks these — don't override it. Byte offsets are fine (facts).
+- **Offsets are firmware-4.04-specific.** A mod for another firmware/body is a new
+  table, not an edit to these — say which firmware you verified on.
+
 ## Credits
 
 - **[Arcane Lantern](https://github.com/ArcaneLantern)** and contributors

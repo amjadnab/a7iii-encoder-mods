@@ -1,0 +1,11 @@
+# Never commit Sony firmware or camera dumps (copyrighted; carry camera serial)
+*.bin
+*.so
+*.img
+dump*/
+*.dump
+# build/venv
+venv/
+tools/
+__pycache__/
+*.pyc

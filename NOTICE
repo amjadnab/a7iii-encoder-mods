@@ -1,0 +1,74 @@
+a7 III encoder mods (ILCE-7M3, firmware 4.04)
+Copyright (C) 2026 amjadnab
+
+This work is based on the A7 III open gate test kit by Arcane Lantern
+<https://github.com/ArcaneLantern> and its contributors, and is distributed
+under the same licence and additional terms.
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License, version 3 only
+(SPDX: GPL-3.0-only), as published by the Free Software Foundation, with the
+additional terms below. The full licence text is in LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+Patching a camera's memory is at your own risk.
+
+
+Based on / credits
+------------------
+
+- Arcane Lantern <https://github.com/ArcaneLantern> and contributors
+  (incl. slicey64) — the jiritsu claim-race method, the m3og helper framework,
+  the 4:2:2 enable component (hdcomp0) and the 120p component (hd120) used by
+  this kit, and the hd_6k_native test that helper/m3pipe1_25p.c derives from.
+  Licensed GPL-3.0-only with the section 7 terms below.
+- Sony-PMCA-RE by ma1co <https://github.com/ma1co/Sony-PMCA-RE> — the USB
+  service-mode transport. MIT.
+
+What is original here
+---------------------
+
+The reverse engineering of the a7 III 4.04 av-cam.bin encoder record map
+(bitrate / CPB / GOP / chroma fields and their byte offsets), and the helper
+sources that apply it: hd_br194 (50M->194M 4:2:2), uhd_br150 (4K 97M->150M),
+hd_gop6 (short GOP), hd100_300m (100p 300M), hd50, hd100. These are new work by
+amjadnab, built on Arcane Lantern's framework. The negative finding in
+helper/m3pipe1_25p.c and FINDINGS.md is also original.
+
+Sony firmware is NOT included. No av-cam.bin, libmpr.so, dmm.ko or any camera
+dump is distributed here. The byte offsets stated in the sources and in
+FINDINGS.md are interoperability facts, not Sony code.
+
+
+Additional terms (GNU GPL version 3, section 7)
+-----------------------------------------------
+
+These terms apply to all material in this repository that Arcane Lantern holds
+the copyright in, and to every copy, modified version and work based on it.
+
+1. Credit (section 7(b)). Every copy, modified version and work based on this
+   material must keep intact the line "Copyright (C) 2026 Arcane Lantern"
+   together with the link https://github.com/ArcaneLantern, both in the source
+   (LICENSE, NOTICE, and each file header that carries one) and where the
+   program shows Appropriate Legal Notices (the banner the scripts print when
+   they start). A work based on this material must also say, in its README or
+   other documentation, that it is based on Arcane Lantern's work, with the
+   link. This applies to designs, patch sites and values, helper libraries,
+   file formats, findings and documentation, whether copied, ported, translated
+   or rewritten.
+
+2. No false origin (section 7(c)). No one may misrepresent the origin of this
+   material or present it, or a work based on it, as their own original work. A
+   modified version must be marked as different from the Arcane Lantern original
+   and must say that it is based on Arcane Lantern's work.
+
+3. Names and marks (section 7(e)). This licence grants no right to use the name
+   "Arcane Lantern" as a trade name, trademark or service mark, except as needed
+   to give the credit required by term 1 and to describe the origin truthfully.
+
+4. Names in publicity (section 7(d)). No one may use the name "Arcane Lantern",
+   or the name of any author or contributor, for publicity: to advertise,
+   promote or endorse a work based on this material, or to imply that Arcane
+   Lantern made, approved or endorses it.

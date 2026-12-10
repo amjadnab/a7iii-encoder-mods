@@ -1,0 +1,95 @@
+# a7 III encoder mods (ILCE-7M3, firmware 4.04)
+
+RAM-only video-encoder upgrades for the Sony a7 III: higher bitrate, 4:2:2 at
+higher rates, and short-GOP, applied over USB in service mode. **Nothing is
+written to flash. Every change reverts when you pull the battery.**
+
+> **Based on [Arcane Lantern](https://github.com/ArcaneLantern)'s a7 III
+> open-gate test kit.** This project reuses Arcane Lantern's jiritsu claim-race
+> method, their m3og helper framework, and their 4:2:2 (`hdcomp0`) and 120p
+> (`hd120`) components. What is new here is the reverse engineering of the
+> `av-cam.bin` encoder **record map** (bitrate / CPB / GOP / chroma fields) and
+> the helper sources that apply it. GPL-3.0-only, with Arcane Lantern's section-7
+> terms — see [NOTICE](NOTICE). Uses [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE)
+> by ma1co (MIT).
+
+## ⚠️ Risk
+
+Patching a running camera's memory is at your own risk. These mods are RAM-only
+and a 10-second battery pull reverts everything — but a bad patch can hang the
+camera until you pull the battery, and no one but you is responsible for your
+hardware. Only ever apply from a stock camera. Verified on one body (fw 4.04,
+PAL 25p). Other bodies/firmware are untested — **the byte offsets are specific
+to firmware 4.04 and must not be used on any other version.**
+
+## What works (verified on camera)
+
+| Mod | command | effect | verified |
+|---|---|---|---|
+| **194M 4:2:2** | `hd-br194` | HD 50M → 194M ceiling, all of 24/25/30/50/60p | ✅ C0020 = 109M VBR |
+| **4K 150M** | `uhd-br150` | 4K 97M → 150M (stays 8-bit 4:2:0) | ✅ C0024 = 149M |
+| **Short GOP** | `hd-gop6` | I-frame every 6 on 24/25/30p (cleaner grades/edits) | ✅ I every 6 |
+| **100p 300M** | `hd100-300m` | 100p/120p to 300M (needs 4:2:2 first) | ✅ 292M 4:2:2 |
+| HD 50M base | `hd50` | restores HD 50M record rows if needed | ✅ |
+| 100p enable | `hd100` | enable 100p/120p HFR | ✅ |
+
+Apply **4:2:2 first** (`hdcomp0`, from Arcane Lantern's kit) — the bitrate mods
+raise the ceiling; 4:2:2 chroma comes from that component. Each `-off` reverts.
+
+## What doesn't work (documented so you don't repeat it)
+
+See **[FINDINGS.md](FINDINGS.md)**:
+
+- **25p 6K oversample** (`helper/m3pipe1_25p.c`): the sensor mode *does* flip to
+  6K, but the 25p pipeline has no downscaler, so the frame tiles **3×** across
+  the width (6016 ÷ 1920 ≈ 3). Not usable without the pipeline resize blocks.
+- **Uncompressed 4:2:2 (yc reset):** enables a ~1.2 Gbps path a UHS-I card can't
+  record. Dead end on SD.
+
+## Requirements
+
+- Sony a7 III (ILCE-7M3) on **firmware 4.04**.
+- macOS or Linux, Python 3, `libusb`.
+- [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) cloned to `tools/Sony-PMCA-RE`.
+- `pip install ziglang` to build the helpers (bare-metal ARM, no libc).
+- Arcane Lantern's `hdcomp0` (4:2:2) and `hd120` components for the full set —
+  get them from [their kit](https://github.com/ArcaneLantern).
+
+## Build
+
+```sh
+cd helper
+./build.sh hd_br194.c   libJit_hd_br194_apply.so   -DMODE_APPLY=1
+./build.sh hd_br194.c   libJit_hd_br194_putback.so  # putback build
+# ...same for uhd_br150, hd_gop6, hd100_300m, hd50, hd100
+```
+
+## Use
+
+1. Camera in **Mass Storage** USB mode, connected.
+2. Run the mod. It starts a claim race — flip the camera **power OFF→ON every
+   ~2s** until it prints `CLAIMED`, then leave it on:
+
+   ```sh
+   sudo ./run.sh hd-br194
+   ```
+
+3. Shoot. **Battery-pull to revert** (or run `hd-br194-off`).
+
+## How it works
+
+The camera dlopens a helper `.so` from its RAM disk; the helper patches
+`av-cam.bin` in `/dev/mem` at the encoder record fields, reads back every write,
+and never touches the flash-persisted bytes. The record map (which byte is
+bitrate ×64, CPB shift, GOP N/2N, chroma) is documented in
+[FINDINGS.md](FINDINGS.md). The claim race and helper transport are Arcane
+Lantern's method.
+
+## Credits
+
+- **[Arcane Lantern](https://github.com/ArcaneLantern)** and contributors
+  (incl. slicey64) — jiritsu method, m3og framework, hdcomp0, hd120, the
+  hd_6k_native test. This work is based on theirs.
+- **[Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE)** (ma1co) — USB service transport.
+
+Licensed **GPL-3.0-only** with the section-7 terms in [NOTICE](NOTICE).

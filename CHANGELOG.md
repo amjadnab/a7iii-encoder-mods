@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com). Every mod listed under **Added**
 was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 
+## [0.3.0] — 2026-12-11
+
+### Added
+- **HFR short-GOP (PAL)** (`hfr-sgop-pal`) — 50p → I-frame every 2nd frame (N=2), 100p → every 3rd (N=3), M=1 (no B-frames). The densest I-frame spacing each PAL high-framerate sustains in real time. Verified: C0059 = 50p `I P I P` (25 I/s), C0057 = 100p `I P P` (33 I/s), both at stock bitrate. Far better for grading/editing than stock N=24/48.
+
+### Changed
+- **Negative result 4 (HFR all-intra)** promoted from "probable" to **proven impossible**. New per-rate data: the encoder records clean up to 33 I/s (100p N=3) but aborts at 50 I/s (100p N=2, 50p N=1). The cpb theory is now definitively dead — a decimal scan shows the 50p and 25p records carry **identical** bitrate/cpb/VBV fields, yet 25p all-I works and 50p all-I aborts. Only frame rate differs, so no buffer field gates it. See [FINDINGS.md](FINDINGS.md).
+
 ## [0.2.1] — 2026-12-10
 
 ### Changed

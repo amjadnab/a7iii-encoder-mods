@@ -91,25 +91,36 @@ Even synthesizing one wouldn't help: the a7 III reads the full 4K sensor area at
 4K. So 4K 50p is blocked at the hardware level, same class as 4K HFR and true
 open-gate. Not pursued.
 
-## Negative result 4 — HFR all-intra aborts (CPB overflow)
+## Negative result 4 — HFR all-intra is a proven throughput wall (but short-GOP ships)
 
-All-intra works on the 24/25/30p records (`hd_alli`, `uhd_alli`) but **not on the
-high-framerate records**. A scan gave the HFR GOP params — 120p `2/60/120`,
-100p `2/48/96`, 60p `3/30/60`, 50p `3/24/48` — and a helper (`hfr_alli`, 12
-sites) flipped all four to `M=1/N=1/2N=2` cleanly in RAM. But recording aborts
-after **<1 second** with the camera's *"Recovering data"* card-rebuild screen.
+Full all-intra works on the 24/25/30p records (`hd_alli`, `uhd_alli`) but **not
+on the high-framerate records**. A helper (`hfr_alli`) flips the HFR GOP params
+(120p `2/60/120`, 100p `2/48/96`, 60p `3/30/60`, 50p `3/24/48`) to
+`M=1/N=1/2N=2` cleanly in RAM, but recording aborts after **<1 second** with the
+*"Recovering data"* card-rebuild screen.
 
-The cause is the **BIONZ X encoder's intra throughput**, not a settable field. A
-full-struct scan of the record table shows the 50/60p records are **byte-for-byte
-identical** to the working 24/25/30p records once GOP and bitrate match — only
-three framerate-intrinsic bytes differ (record ID, the 120120/fps frame-duration
-tick, and the AVC sensor-readout timing byte `29`→`2a` for ≤30p vs 50/60p). No
-CPB, VBV, or buffer field gates all-intra, so raising CPB changes nothing.
+**The cause is the BIONZ X encoder's intra throughput — measured, not guessed.**
+Sweeping the GOP length per rate gives a hard ceiling in I-frames per second:
 
-The encoder sustains every-frame-I at about **1080p30 / 4K30**. At 50/60/100/120p
-the intra workload is 2–4× per second and the encoder can't keep real time, so
-recording aborts in <1 second (the *"Recovering data"* card-rebuild screen).
-Long-GOP HFR records fine because its P/B frames are cheap; all-intra HFR is a
-hardware ceiling, the same class as 4K 50p. The scan addresses and `hfr_alli`
-helper are kept, but the mod is **not shippable** — it is a hardware wall, not a
-tuning gap.
+| rate | N=1 (all-I) | N=2 | N=3 |
+|---|---|---|---|
+| 25p | 25 I/s ✅ | — | — |
+| 50p | 50 I/s ❌ | **25 I/s ✅** (C0059) | 17 I/s ✅ (C0058) |
+| 100p | ❌ | 50 I/s ❌ (C0060–63) | **33 I/s ✅** (C0057) |
+
+Recording holds up to **~33 I/s** and aborts at **50 I/s**. That is the whole
+story — not a buffer, not a settable field.
+
+**The cpb theory is dead, proven.** A decimal scan of the record structs
+(`scan_cpb_dec`) shows the 50p and 25p records carry **identical** bitrate and
+cpb/VBV fields (`i10=6, i11=14647, i12=4`, bitrate `781249`). 25p all-I records
+fine; 50p all-I aborts — at the *same* buffer config. The only fields that differ
+are the frame-rate period (`i2`, `i14`). So no cpb/VBV field gates all-intra, and
+raising cpb cannot help: the encoder already runs all-I at that buffer value, and
+only frame rate breaks it. Long-GOP HFR records fine because its P/B frames are
+cheap.
+
+**What ships instead:** `hfr-sgop-pal` sets each PAL HFR rate to the densest
+I-frame spacing it sustains — 50p N=2 (every other frame I), 100p N=3 (every
+third). Both camera-verified. Full all-I HFR stays a hardware wall, same class as
+4K 50p; the `hfr_alli` scan addresses and helper are kept for reference.

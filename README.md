@@ -41,6 +41,7 @@ to firmware 4.04 and must not be used on any other version.**
 | **4K all-intra** | `uhd-alli` | 4K 24/25/30p GOP=1, every frame I (use `uhd-alli-300` to pair with 300M) | ✅ C0045 = 100% I |
 | **HD all-intra** | `hd-alli` | HD 24/25/30p GOP=1, every frame I (use `hd-alli-194` to pair with 194M) | ✅ C0047 = 100% I |
 | **Short GOP** | `hd-gop6` | I-frame every 6 on 24/25/30p (cleaner grades/edits) | ✅ I every 6 |
+| **HFR short-GOP (PAL)** | `hfr-sgop-pal` | 50p → I every 2nd frame, 100p → I every 3rd (M=1, no B). Max I-frame density HFR sustains; true all-I overruns the encoder | ✅ C0059 50p N=2, C0057 100p N=3 |
 | **100p 300M** | `hd100-300m` | 100p/120p to 300M (needs 4:2:2 first) | ✅ 292M 4:2:2 |
 | HD 50M base | `hd50` | restores HD 50M record rows if needed | ✅ |
 | 100p enable | `hd100` | enable 100p/120p HFR | ✅ |
@@ -50,8 +51,13 @@ raise the ceiling; 4:2:2 chroma comes from that component. Each `-off` reverts.
 
 All-intra needs enough bitrate to hold up: pair HD with `hd-br194` and 4K with
 `uhd-br300` — the `hd-alli-194` and `uhd-alli-300` commands apply both at once.
-**4K 50p is not possible** (no firmware record and the sensor can't read 4K at
-50fps) — see [FINDINGS.md](FINDINGS.md).
+
+**HFR all-intra is not possible** — the BIONZ X encoder tops out around 33–49
+I-frames/sec, so full all-I at 50p (50 I/s) or 100p aborts the recording. The
+densest you can run is `hfr-sgop-pal` (50p N=2, 100p N=3) — still a big step up
+from the stock N=24/48 for grading and editing. **4K 50p is not possible**
+either (no firmware record, and the sensor can't read 4K at 50fps). Both limits
+are documented in [FINDINGS.md](FINDINGS.md).
 
 ## What doesn't work (documented so you don't repeat it)
 

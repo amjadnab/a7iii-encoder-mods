@@ -55,13 +55,15 @@ case "$1" in
   hd-alli-194-off)run_race "$H/libJit_hd_alli_putback.so" "$H/libJit_hd_br194_putback.so" ;;
   hd-gop6)       run_race "$H/libJit_hd_gop6_apply.so" ;;
   hd-gop6-off)   run_race "$H/libJit_hd_gop6_putback.so" ;;
+  hfr-sgop-pal)      run_race "$H/libJit_hfr_sgop_pal_apply.so" ;;
+  hfr-sgop-pal-off)  run_race "$H/libJit_hfr_sgop_pal_putback.so" ;;
   hd100-300m)    run_race "$H/libJit_hd100_300m_apply.so" ;;
   hd100-300m-off)run_race "$H/libJit_hd100_300m_putback.so" ;;
   hd50)          run_race "$H/libJit_hd50_apply.so" ;;
   hd50-off)      run_race "$H/libJit_hd50_putback.so" ;;
   hd100)         run_race "$H/libJit_hd100_apply.so" ;;
   hd100-off)     run_race "$H/libJit_hd100_putback.so" ;;
-  *) echo "usage: sudo $0 {hd-br194|uhd-br150|uhd-br300|uhd-alli|uhd-alli-300|hd-gop6|hd-alli|hd-alli-194|hd100-300m|hd50|hd100}[-off] | jrun <helper.so>"
+  *) echo "usage: sudo $0 {hd-br194|uhd-br150|uhd-br300|uhd-alli|uhd-alli-300|hd-gop6|hfr-sgop-pal|hd-alli|hd-alli-194|hd100-300m|hd50|hd100}[-off] | jrun <helper.so>"
      echo "4:2:2 enable (hdcomp0) and 120p (hd120) come from Arcane Lantern's kit; see README."
      exit 2 ;;
 esac

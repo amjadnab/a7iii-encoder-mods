@@ -12,8 +12,8 @@ was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 ### Documented (recon only — nothing written)
 - **Flash-patch route** — `av-cam.bin` is a plain file in FAT12 `nflasha3`, mounted rw at `/system`, writable from the jiritsu service shell; updater "hash" is an md5 update-skip cache (not a signature gate); official `.dat` updater rewrites the partition (recovery path). Persistent flash patching is viable and recoverable, but has no 50p target yet. Not written.
 
-### Work in progress
-- **VTS write site** — SMIA sensor registers `0x0341`/`0x0342`/`0x0343` (VTS/HTS) are loaded in a consecutive cluster at `0x63653ab4`/`0x63653af0`/`0x63653b2c` in `av-cam.bin` — one routine writing frame-timing back to back. Strongest candidate for the 4K-50p lever. Disassembly + value-source trace + halving test still to do. Open.
+### Investigated and closed
+- **VTS write site** — SMIA sensor registers `0x0340`–`0x0343` (VTS/HTS) are written in a consecutive routine at `0x63653ab4`/`af0`/`b2c` in `av-cam.bin`, values from a per-mode struct via `0x63c229d8`, funnelling to the sensor-bus primitive `0x63d60c70`→`0x639fd180`. A capture hook at `0x63653ab4` came back all-zero for 4K 25p, a fresh 4K re-select, and 1080p 25p — the routine never fires during record (cold-init or dead for this config), unreachable by claim-race hooking. Live per-mode VTS goes through the function-pointer-dispatched command path `0x639fd180`, which static tracing can't follow and attach-after-boot hooking can't intercept. The 4K-50p VTS lever is out of reach with this toolchain; see [FINDINGS.md](FINDINGS.md).
 
 ## [0.3.0] — 2026-12-11
 

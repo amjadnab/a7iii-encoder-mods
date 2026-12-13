@@ -58,7 +58,7 @@ densest you can run is `hfr-sgop-pal` (50p N=2, 100p N=3) — still a big step u
 from the stock N=24/48 for grading and editing. **4K 50p** has been traced to the
 sensor-readout timing layer (not an encoder gate): a single 4K readout id, fps set
 by the sensor VTS behind vtable dispatch, record-format fps field is metadata only.
-One open lead (the VTS write site at `0x63653ab4`) is still being chased — see
+The VTS write site at `0x63653ab4` was chased and closed (cold-init, never fires) — see
 Work in progress in [FINDINGS.md](FINDINGS.md). Both limits are documented there.
 
 ## What doesn't work (documented so you don't repeat it)

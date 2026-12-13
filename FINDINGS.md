@@ -135,21 +135,31 @@ core and leave main Linux + USB + update mode alive. So a persistent flash patch
 there is no known exec patch that produces 50p (single readout mode; VTS unlocated).
 Not written.
 
-## Work in progress — the VTS write site
+## The VTS write site — chased and closed
 
-The one open lead. Sony CMOS sensors follow the SMIA register convention:
-`0x0340/0x0341` = frame-length-lines (**VTS**), `0x0342/0x0343` = line-length
-(**HTS**). A scan of `av-cam.bin` for code loading those register addresses found a
-**consecutive cluster** — `0x341`, `0x342`, `0x343` loaded at `0x63653ab4`,
-`0x63653af0`, `0x63653b2c` — i.e. one routine that writes VTS **and** HTS back to
-back. That is the strongest candidate for the sensor frame-timing write.
+Sony CMOS sensors follow the SMIA register convention: `0x0340/0x0341` =
+frame-length-lines (**VTS**), `0x0342/0x0343` = line-length (**HTS**). A scan of
+`av-cam.bin` found a consecutive cluster — `0x341`, `0x342`, `0x343` loaded at
+`0x63653ab4`, `0x63653af0`, `0x63653b2c` — one routine writing VTS and HTS back to
+back, each register's byte sourced from a field accessor (`0x63c229d8` = `ldr
+r0,[r0,#4]`) off a per-mode struct, all funnelling to the sensor-bus primitive
+(`0x63d60c70` → `0x639fd180`).
 
-Next step (not yet done): disassemble that routine, confirm it is the per-mode
-sensor-timing programmer, find where the VTS value comes from (computed from an fps
-input, or fetched from a per-mode table), and test halving it for the 4K mode. If
-the value is computed from a patchable fps/mode input, 4K 50p readout timing may be
-reachable; if the full-width readout is bandwidth-capped, it will fail in hardware
-regardless. Open.
+A non-tail capture hook was placed at `0x63653ab4` (log the value + struct pointer,
+then continue). It came back **all-zero for 4K 25p, a fresh 4K re-select, and 1080p
+25p** — the stub never ran. So this SMIA register-write routine does **not** fire
+during normal record: it is cold-init (sensor power-on, before the jiritsu claim
+attaches) or dead for this sensor config, and is unreachable by claim-race hooking.
+
+That closes the last reachable lead. Taken with the rate-diff result above, the
+live per-mode VTS is computed and written through the sensor-bus **command
+dispatcher** (`0x639fd180`, object + 0x1900, args marshalled through indirect
+`0x63ad313c` / `0x639fd130`), a function-pointer-dispatched path that static tracing
+can't follow and attach-after-boot hooking can't cleanly intercept. With this
+RAM/jiritsu toolchain the 4K-50p VTS lever is out of reach; reaching it would need
+full function-recovery disassembly of the sensor driver, and the ILCE-7M3's
+full-width 4K readout limit (≤30p) likely makes any such patch moot regardless.
+Every reachable angle is now exhausted.
 
 ## Negative result 4 — HFR all-intra is a proven throughput wall (but short-GOP ships)
 

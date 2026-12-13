@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com). Every mod listed under **Added**
 was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 
+## [Unreleased]
+
+### Changed
+- **Negative result 3 (4K 50p)** rewritten from the shallow encoder-record view to a sensor-readout-layer investigation. Established on camera: the imaging core runs on a separate I-cache (exec patches work after `cacheflush`, but are volatile); 4K uses a single readout id `0x89` (convergence hook, 64/64 samples); the record-format fps field is metadata only (25→50 patch left real capture at 25 fps in full-width *and* APS-C crop); the sensor is programmed through a vtable-dispatched register-descriptor system whose writes are byte-identical at 25p vs 100p. Rate-diff at 1080p 25/50/100 shows the VTS value is in neither persistent memory nor the property layer — it is written at the sensor-bus layer behind method dispatch. 4K 50p is a sensor-readout gate, not an encoder gate. See [FINDINGS.md](FINDINGS.md).
+
+### Documented (recon only — nothing written)
+- **Flash-patch route** — `av-cam.bin` is a plain file in FAT12 `nflasha3`, mounted rw at `/system`, writable from the jiritsu service shell; updater "hash" is an md5 update-skip cache (not a signature gate); official `.dat` updater rewrites the partition (recovery path). Persistent flash patching is viable and recoverable, but has no 50p target yet. Not written.
+
+### Work in progress
+- **VTS write site** — SMIA sensor registers `0x0341`/`0x0342`/`0x0343` (VTS/HTS) are loaded in a consecutive cluster at `0x63653ab4`/`0x63653af0`/`0x63653b2c` in `av-cam.bin` — one routine writing frame-timing back to back. Strongest candidate for the 4K-50p lever. Disassembly + value-source trace + halving test still to do. Open.
+
 ## [0.3.0] — 2026-12-11
 
 ### Added

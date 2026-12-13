@@ -55,9 +55,11 @@ All-intra needs enough bitrate to hold up: pair HD with `hd-br194` and 4K with
 **HFR all-intra is not possible** — the BIONZ X encoder tops out around 33–49
 I-frames/sec, so full all-I at 50p (50 I/s) or 100p aborts the recording. The
 densest you can run is `hfr-sgop-pal` (50p N=2, 100p N=3) — still a big step up
-from the stock N=24/48 for grading and editing. **4K 50p is not possible**
-either (no firmware record, and the sensor can't read 4K at 50fps). Both limits
-are documented in [FINDINGS.md](FINDINGS.md).
+from the stock N=24/48 for grading and editing. **4K 50p** has been traced to the
+sensor-readout timing layer (not an encoder gate): a single 4K readout id, fps set
+by the sensor VTS behind vtable dispatch, record-format fps field is metadata only.
+One open lead (the VTS write site at `0x63653ab4`) is still being chased — see
+Work in progress in [FINDINGS.md](FINDINGS.md). Both limits are documented there.
 
 ## What doesn't work (documented so you don't repeat it)
 

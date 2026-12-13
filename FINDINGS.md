@@ -79,17 +79,77 @@ path. A UHS-I card (~800 Mbps sustained) cannot record it, so it never writes to
 SD. The compressed 4:2:2 path (from the chroma rows) is the usable one. Dead end
 on this card class.
 
-## Negative result 3 — 4K 50p is not possible
+## Negative result 3 — 4K 50p: traced to the sensor-readout layer (not an encoder gate)
 
-A read-only dump of the whole UHD record block and the sensor-mode dispatcher
-shows the record table holds **only 97M records at ≤30p** (24/25/30p, `M=3`). The
-higher-framerate entries in the same region (`M=2`, N=60/48) are the **HD**
-120p/100p records, not 4K. There is no 4K 50p record to patch.
+The encoder-record view is settled: the UHD record table holds **only ≤30p
+records** (24/25/30p, `M=3`); the `M=2` N=60/48 entries in the same region are the
+**HD** 120p/100p records, not 4K. There is no 4K 50p encoder record to patch.
 
-Even synthesizing one wouldn't help: the a7 III reads the full 4K sensor area at
-≤30p, and 50/60p only via a reduced readout that this sensor doesn't offer for
-4K. So 4K 50p is blocked at the hardware level, same class as 4K HFR and true
-open-gate. Not pursued.
+A later deep pass (sensor-readout layer, not just the encoder records) pinned down
+*why* and *where* 4K 50p is gated. Summary of what was established on camera and
+by static analysis of `av-cam.bin` (firmware 4.04):
+
+- **The imaging core runs on a separate instruction cache.** RAM exec patches via
+  the jiritsu claim-race *do* take effect there — but only after a `cacheflush`
+  syscall on the patched range, and they are volatile (code reloads across
+  shooting transitions). Earlier "exec patches don't work" readings were off-path
+  sites, not a cross-core wall.
+- **4K uses a single sensor-readout mode.** A convergence hook on the readout
+  dispatcher logged the same readout id (`0x89`) on every sample during 4K record
+  (64/64). Forcing it to other ids read as stock or hung the imaging core
+  (recovered by battery pull). There is no second, faster 4K readout id to select.
+- **Frame rate is not chosen at readout dispatch.** It is the sensor **VTS**
+  (frame-length-lines) set downstream. The record-format fps field is
+  **metadata only** — patching it (25→50) left the real capture at 25 fps in both
+  full-width *and* APS-C/Super35 crop (confirmed by frame count on the clip).
+- **The sensor is programmed through a register-descriptor system behind vtable
+  method dispatch.** A fixed 12-entry descriptor list (packed `reg_index<<8|flags`)
+  is written per cycle through a property setter and consumed by an
+  indirectly-called sensor programmer. The descriptor list is identical at 25p and
+  100p.
+- **Rate-diff localisation (1080p 25 / 50 / 100, same resolution):** every
+  persistent config block read cold is rate-flat (no register scales inversely
+  with rate as a frame-length VTS must), and the property setter writes the same
+  bytes at 25p and 100p. So the rate-dependent VTS value lives in **neither
+  persistent memory nor the property layer** — it is generated at the lowest
+  sensor-bus-write layer, behind method dispatch, and written straight to sensor
+  MMIO.
+
+**Conclusion:** 4K 50p is gated at the sensor-readout timing layer, consistent
+with the ILCE-7M3 sensor reading full-width 4K only at ≤30p (oversampled). The
+encoder is not the limit; the readout is. A firmware VTS change would be the only
+software lever, and it sits behind vtable dispatch at the sensor-bus layer (see
+Work in progress). Even reached, the full-width readout bandwidth likely caps it.
+
+### Flash-patch route — mechanically viable, recoverable, but no target yet
+
+For the record (read-only recon, nothing written): `av-cam.bin` is a plain file in
+the FAT12 partition `nflasha3`, mounted read-write at `/system`, reachable from the
+jiritsu service-mode shell both as `/system/av-cam.bin` and raw `/dev/nflasha3`;
+the on-flash head is byte-identical to the extracted image. The updater "hash"
+(`hash_check.sh`) is an md5 **update-skip cache**, not a signature gate, and the
+official `.dat` updater rewrites `nflasha3` — a recovery path. Because av-cam is a
+post-boot imaging-subsystem firmware, a bad av-cam should crash only the imaging
+core and leave main Linux + USB + update mode alive. So a persistent flash patch is
+*possible and recoverable* — but flashing only makes an exec patch permanent, and
+there is no known exec patch that produces 50p (single readout mode; VTS unlocated).
+Not written.
+
+## Work in progress — the VTS write site
+
+The one open lead. Sony CMOS sensors follow the SMIA register convention:
+`0x0340/0x0341` = frame-length-lines (**VTS**), `0x0342/0x0343` = line-length
+(**HTS**). A scan of `av-cam.bin` for code loading those register addresses found a
+**consecutive cluster** — `0x341`, `0x342`, `0x343` loaded at `0x63653ab4`,
+`0x63653af0`, `0x63653b2c` — i.e. one routine that writes VTS **and** HTS back to
+back. That is the strongest candidate for the sensor frame-timing write.
+
+Next step (not yet done): disassemble that routine, confirm it is the per-mode
+sensor-timing programmer, find where the VTS value comes from (computed from an fps
+input, or fetched from a per-mode table), and test halving it for the 4K mode. If
+the value is computed from a patchable fps/mode input, 4K 50p readout timing may be
+reachable; if the full-width readout is bandwidth-capped, it will fail in hardware
+regardless. Open.
 
 ## Negative result 4 — HFR all-intra is a proven throughput wall (but short-GOP ships)
 

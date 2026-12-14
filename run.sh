@@ -63,7 +63,11 @@ case "$1" in
   hd50-off)      run_race "$H/libJit_hd50_putback.so" ;;
   hd100)         run_race "$H/libJit_hd100_apply.so" ;;
   hd100-off)     run_race "$H/libJit_hd100_putback.so" ;;
-  *) echo "usage: sudo $0 {hd-br194|uhd-br150|uhd-br300|uhd-alli|uhd-alli-300|hd-gop6|hfr-sgop-pal|hd-alli|hd-alli-194|hd100-300m|hd50|hd100}[-off] | jrun <helper.so>"
+  uhd-422)       run_race "$H/libJit_uhd_422_apply.so" ;;
+  uhd-422-off)   run_race "$H/libJit_uhd_422_putback.so" ;;
+  uhd-422-ntsc)      run_race "$H/libJit_uhd_422_ntsc_apply.so" ;;
+  uhd-422-ntsc-off)  run_race "$H/libJit_uhd_422_ntsc_putback.so" ;;
+  *) echo "usage: sudo $0 {hd-br194|uhd-br150|uhd-br300|uhd-422|uhd-422-ntsc|uhd-alli|uhd-alli-300|hd-gop6|hfr-sgop-pal|hd-alli|hd-alli-194|hd100-300m|hd50|hd100}[-off] | jrun <helper.so>"
      echo "4:2:2 enable (hdcomp0) and 120p (hd120) come from Arcane Lantern's kit; see README."
      exit 2 ;;
 esac

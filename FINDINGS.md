@@ -49,6 +49,55 @@ record base): 4K bitrate `0x63e3408c`/`0x40f0`/`0x421c` → params M at
 `0x4070`/`0x40d4`/`0x4200`, with N at +2 and 2N at +4. All-intra is bitrate-hungry
 — pair it with the 300M (4K) or 194M (HD) mod or the picture falls apart.
 
+## 4K 4:2:2 10-bit internal — unlocked
+
+Stock 4K on the a7 III is 8-bit 4:2:0. But the BIONZ X **does** carry a 10-bit
+4:2:2 H.264 encoder — the firmware just never routes a 4K record to it. Proof
+came from the HD side first: applying the 4:2:2 descriptor transform to the
+100p 100M record and shooting 1080p100 produced `yuv422p10le`, 10-bit, 210M
+(C0117). So the encoder exists; the only question was routing a 4K record through
+it.
+
+**The transform (4K 25p record, base `0x63e34074`):**
+
+| field | offset | stock | 4:2:2 | meaning |
+|---|---|---|---|---|
+| descriptor | `0x63e34079` | `64 33 01 00 05 07` | `7a 33 02 01 00 06` | class `64`→`7a`, chroma `01`→`02` |
+| bitrate | `0x63e3408c` | 97M | 300M | 4:2:2 is data-heavy |
+| cpb1 | `0x63e34090` | `07` | `08` | |
+| hi-rate | `0x63e34094` | `0x2fae` | `0x8f0c` | |
+| cpb2 | `0x63e34098` | `05` | `06` | |
+| sub-descriptor | `0x63e39494` | `00 01 01 02 05 07` | `01 02 01 02 00 06` | paired 4:2:2 descriptor (id `0x21`=25p) |
+| **buffer geometry** | **`0x63e340bc`** | `00 0f 70 08` | `80 07 38 04` | **the key — see below** |
+
+The descriptor change alone is **not enough**: with only the codec fields
+rewritten, the camera silently rejects the record and falls back to stock 8-bit
+4:2:0 100M (even the 300M bitrate is ignored). The missing piece is the buffer-
+geometry field at `+0x48` (`0x63e340bc`). Writing it to the 1080-record's value
+makes the 4:2:2 engine accept the 4K record. Output stays true 4K — the capture
+resolution comes from the sensor-readout geometry elsewhere, not this field — so
+`+0x48` is an encoder buffer/slice descriptor the 4:2:2 path validates, not the
+output size. Verified: **C0120 = 3840×2160 25p `yuv422p10le` 10-bit 248M**, 105
+frames decode clean, a 1:1 center crop resolves 1–2px detail (true 4K, not
+upscaled).
+
+**Framerate coverage is a clean throughput law.** The 4:2:2 10-bit encoder
+sustains ~207–210 Mpix/s:
+
+| mode | Mpix/s | 4:2:2 10-bit |
+|---|---|---|
+| 1080p100 | 207 | ✅ 210M |
+| 4K 24p (23.976) | 207 | ✅ C0002 = 290M |
+| 4K 25p | 207 | ✅ C0120 = 248M |
+| 4K 30p (29.97) | 248 | ❌ falls back to 8-bit 4:2:0 (C0001 = 104M) |
+
+4K 24p and 25p (both 207 Mpix/s) record 4:2:2 10-bit; 4K 30p (248 Mpix/s) is over
+the encoder's rate and reverts to stock. So this is shipped for **24p + 25p**.
+`uhd-422` does 25p (PAL); `uhd-422-ntsc` does 24p (switch the body to NTSC first,
+Setup → NTSC/PAL Selector, which reformats the card). This correlates with, but
+is independent of, the 4K **50p** readout wall (Negative result 3): 50p is gated
+at the sensor, this at the encoder.
+
 ## Negative result 1 — 25p 6K oversample tiles 3×
 
 **Goal:** route PAL 25p through the 6K sensor readout (as the a7 III's 24p

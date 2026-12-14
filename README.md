@@ -35,6 +35,7 @@ to firmware 4.04 and must not be used on any other version.**
 
 | Mod | command | effect | verified |
 |---|---|---|---|
+| **4K 4:2:2 10-bit** | `uhd-422` | 4K **real 10-bit 4:2:2** internal (`yuv422p10le`) — a mode the menu never exposes. 25p (PAL); 24p via `uhd-422-ntsc` (needs NTSC mode). 30p is over the encoder rate, so 24/25p only | ✅ C0120 25p 248M, C0002 24p 290M, clean decode |
 | **194M 4:2:2** | `hd-br194` | HD 50M → 194M ceiling, all of 24/25/30/50/60p | ✅ C0020 = 109M VBR |
 | **4K 150M** | `uhd-br150` | 4K 97M → 150M (stays 8-bit 4:2:0) | ✅ C0024 = 149M |
 | **4K 300M** | `uhd-br300` | 4K 97M → 300M (needs a fast UHS-I card) | ✅ C0045 = 297M |

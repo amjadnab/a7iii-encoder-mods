@@ -98,6 +98,31 @@ Setup → NTSC/PAL Selector, which reformats the card). This correlates with, bu
 is independent of, the 4K **50p** readout wall (Negative result 3): 50p is gated
 at the sensor, this at the encoder.
 
+**HD (1080p) 4:2:2 10-bit** works the same way, with one simplification: the HD
+records' `+0x48` buffer field is already 1080-correct, so only the descriptor,
+bitrate (→194M) and CPB need rewriting. Verified at **1080p24** (C0007 =
+`yuv422p10le` 10-bit 114M). The HD descriptor's byte1 is `0x29` (24/25/30p) or
+`0x2a` (50/60p) rather than 4K's `0x33`, but the class/chroma transform is
+identical.
+
+**The framerate limit is NOT just throughput — it is a per-slot capability gate.**
+1080p 24p takes 4:2:2; 1080p **30p and 60p do not**, and both are far under the
+207 Mpix/s ceiling (62 and 124 Mpix/s). Exhaustive testing proved the gate is
+*external to the av-cam record*: the 30p record was made **byte-identical** to the
+working 24p record (descriptor, fps field, `+50`/`+58`/`+5c` timing, bitrate) and
+still fell back to 8-bit 4:2:0. The fps field (`+0x2e`) is neither the gate nor the
+rate driver — the clip rate is fixed by the menu *slot*, not the record bytes. An
+inverse hack (patch the 24p record — which passes the 422 gate — to 30p rate) also
+failed: the 24p slot stayed locked at 24 fps and the mismatched fields corrupted
+the file. So both framerate *and* 4:2:2-capability are set by the external
+format/slot layer (the main camera app, a different partition than av-cam, not
+reached by the jiritsu av-cam claim). av-cam record patching can enable 4:2:2 only
+for the slots the external layer already permits — the **24 / 25 / 100 cadence
+family**. The **30 / 60 / 120 (NTSC-broadcast) family** is 4:2:2-disabled above
+av-cam; forcing 4:2:2 on their records trips a consistency check and reverts to
+8-bit 4:2:0. Reaching them would require reverse-engineering the main-app format
+layer — out of this toolchain's reach.
+
 ## Negative result 1 — 25p 6K oversample tiles 3×
 
 **Goal:** route PAL 25p through the 6K sensor readout (as the a7 III's 24p

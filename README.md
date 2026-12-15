@@ -38,6 +38,7 @@ to firmware 4.04 and must not be used on any other version.**
 | **4K 4:2:2 10-bit** | `uhd-422` | 4K **real 10-bit 4:2:2** internal (`yuv422p10le`) — a mode the menu never exposes. 25p (PAL); 24p via `uhd-422-ntsc` (needs NTSC mode). 30p is over the encoder rate, so 24/25p only | ✅ C0120 25p 248M, C0002 24p 290M, clean decode |
 | **HD 4:2:2 10-bit (25p)** | `hd-422-pal` | 1080p **real 10-bit 4:2:2** at **25p (PAL)** — descriptor-only on the real 25p record (fps `0x12c0`), stock ~50M VBR. Clean with S-Log3 | ✅ C0006 25p 55M `yuv422p10le`, 168 frames clean |
 | **HD 4:2:2 10-bit (30p)** | `hd-422-30p` | 1080p **real 10-bit 4:2:2** at 30p (needs NTSC mode), descriptor-only | ✅ C0001 29.97p 51M `yuv422p10le`, 168 frames clean |
+| **HD 4:2:2 10-bit (50p)** | `hd-422-50p` | 1080p **real 10-bit 4:2:2** at **50p (PAL)**, descriptor-only (class `0x2a`) | ✅ C0002 50p 58M `yuv422p10le`, 288 frames clean |
 | **HD 4:2:2 10-bit (60p)** | `hd-422-60p` | 1080p **real 10-bit 4:2:2** at 60p (needs NTSC mode), descriptor-only (class `0x2a`) | ✅ C0003 59.94p 56M `yuv422p10le`, 360 frames clean |
 | **HD 4:2:2 10-bit (24p)** | `hd-422-ntsc` | 1080p **real 10-bit 4:2:2** at 24p (needs NTSC mode) | ✅ C0007 24p 114M, clean decode |
 | **194M 4:2:2** | `hd-br194` | HD 50M → 194M ceiling, all of 24/25/30/50/60p | ✅ C0020 = 109M VBR |

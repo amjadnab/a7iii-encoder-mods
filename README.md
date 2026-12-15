@@ -36,7 +36,8 @@ to firmware 4.04 and must not be used on any other version.**
 | Mod | command | effect | verified |
 |---|---|---|---|
 | **4K 4:2:2 10-bit** | `uhd-422` | 4K **real 10-bit 4:2:2** internal (`yuv422p10le`) — a mode the menu never exposes. 25p (PAL); 24p via `uhd-422-ntsc` (needs NTSC mode). 30p is over the encoder rate, so 24/25p only | ✅ C0120 25p 248M, C0002 24p 290M, clean decode |
-| **HD 4:2:2 10-bit** | `hd-422-ntsc` | 1080p **real 10-bit 4:2:2** at 24p (needs NTSC mode). 30p/60p/120p are 422-disabled above av-cam (see findings), so 24p only | ✅ C0007 24p 114M, clean decode |
+| **HD 4:2:2 10-bit (25p)** | `hd-422-pal` | 1080p **real 10-bit 4:2:2** at **25p (PAL)** — descriptor-only on the real 25p record (fps `0x12c0`), stock ~50M VBR. Clean with S-Log3 | ✅ C0006 25p 55M `yuv422p10le`, 168 frames clean |
+| **HD 4:2:2 10-bit (24p)** | `hd-422-ntsc` | 1080p **real 10-bit 4:2:2** at 24p (needs NTSC mode) | ✅ C0007 24p 114M, clean decode |
 | **194M 4:2:2** | `hd-br194` | HD 50M → 194M ceiling, all of 24/25/30/50/60p | ✅ C0020 = 109M VBR |
 | **4K 150M** | `uhd-br150` | 4K 97M → 150M (stays 8-bit 4:2:0) | ✅ C0024 = 149M |
 | **4K 300M** | `uhd-br300` | 4K 97M → 300M (needs a fast UHS-I card) | ✅ C0045 = 297M |
@@ -50,6 +51,12 @@ to firmware 4.04 and must not be used on any other version.**
 
 Apply **4:2:2 first** (`hdcomp0`, from Arcane Lantern's kit) — the bitrate mods
 raise the ceiling; 4:2:2 chroma comes from that component. Each `-off` reverts.
+
+> **S-Log3 note:** `hdcomp0` writes the 4:2:2 descriptor on several records plus
+> their sub-descriptors; with a log picture profile this corrupts the HD preview
+> (red striped live view). For clean 1080p **25p** 4:2:2 under S-Log3 use
+> `hd-422-pal` instead — it flips only the real 25p record's descriptor
+> (`0x63e3458d`, `64 29 01 00 05 07` → `7a 29 02 01 04 06`), no sub-descriptor.
 
 All-intra needs enough bitrate to hold up: pair HD with `hd-br194` and 4K with
 `uhd-br300` — the `hd-alli-194` and `uhd-alli-300` commands apply both at once.

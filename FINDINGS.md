@@ -123,6 +123,20 @@ av-cam; forcing 4:2:2 on their records trips a consistency check and reverts to
 8-bit 4:2:0. Reaching them would require reverse-engineering the main-app format
 layer — out of this toolchain's reach.
 
+**fps-code caution (why the 25p record was easy to miss).** The record fps field
+(`+0x2e`) is a timebase code, and the NTSC rates carry the `×1.001` factor:
+`0x138d`=23.976 (24p), `0x0fa4`=29.97 (**30p**, not 25p), `0x07d2`=59.94 (60p),
+`0x12c0`=25.0 (**25p PAL**, `120000/4800`). The real 1080 **25p PAL** record is at
+head `0x63e34588` (descriptor `0x63e3458d`). `hd-422-pal` flips only that
+descriptor, `64 29 01 00 05 07` → `7a 29 02 01 04 06` (`byte4`=`04`, matching the
+**factory 4:2:2 descriptors** already baked in the table at `0x63e351a4` etc.) —
+descriptor-only, stock ~50M, no sub-descriptor and no bitrate write. Verified
+C0006 = 1920×1080 25p `yuv422p10le` 10-bit 55M, 168 frames clean, shot in S-Log3.
+Note HD uses `byte4`=`04` while the 4K `uhd-422` family uses `byte4`=`00` — they
+are different record classes; do not cross the values. `hdcomp0` red-garbaged the
+S-Log3 HD preview because it writes the descriptor on several records *plus* their
+sub-descriptors; the single-record descriptor-only path is clean.
+
 ## Negative result 1 — 25p 6K oversample tiles 3×
 
 **Goal:** route PAL 25p through the 6K sensor readout (as the a7 III's 24p

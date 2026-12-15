@@ -63,6 +63,8 @@ case "$1" in
   hd50-off)      run_race "$H/libJit_hd50_putback.so" ;;
   hd100)         run_race "$H/libJit_hd100_apply.so" ;;
   hd100-off)     run_race "$H/libJit_hd100_putback.so" ;;
+  hd-422-pal)       run_race "$H/libJit_hd_422_pal_apply.so" ;;
+  hd-422-pal-off)       run_race "$H/libJit_hd_422_pal_putback.so" ;;
   uhd-422)       run_race "$H/libJit_uhd_422_apply.so" ;;
   uhd-422-off)   run_race "$H/libJit_uhd_422_putback.so" ;;
   uhd-422-ntsc)      run_race "$H/libJit_uhd_422_ntsc_apply.so" ;;

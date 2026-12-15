@@ -105,23 +105,27 @@ bitrate (→194M) and CPB need rewriting. Verified at **1080p24** (C0007 =
 `0x2a` (50/60p) rather than 4K's `0x33`, but the class/chroma transform is
 identical.
 
-**The framerate limit is NOT just throughput — it is a per-slot capability gate.**
-1080p 24p takes 4:2:2; 1080p **30p and 60p do not**, and both are far under the
-207 Mpix/s ceiling (62 and 124 Mpix/s). Exhaustive testing proved the gate is
-*external to the av-cam record*: the 30p record was made **byte-identical** to the
-working 24p record (descriptor, fps field, `+50`/`+58`/`+5c` timing, bitrate) and
-still fell back to 8-bit 4:2:0. The fps field (`+0x2e`) is neither the gate nor the
-rate driver — the clip rate is fixed by the menu *slot*, not the record bytes. An
-inverse hack (patch the 24p record — which passes the 422 gate — to 30p rate) also
-failed: the 24p slot stayed locked at 24 fps and the mismatched fields corrupted
-the file. So both framerate *and* 4:2:2-capability are set by the external
-format/slot layer (the main camera app, a different partition than av-cam, not
-reached by the jiritsu av-cam claim). av-cam record patching can enable 4:2:2 only
-for the slots the external layer already permits — the **24 / 25 / 100 cadence
-family**. The **30 / 60 / 120 (NTSC-broadcast) family** is 4:2:2-disabled above
-av-cam; forcing 4:2:2 on their records trips a consistency check and reverts to
-8-bit 4:2:0. Reaching them would require reverse-engineering the main-app format
-layer — out of this toolchain's reach.
+**Correction (2026-12-15): HD 4:2:2 works at every framerate — the earlier
+"30p/60p disabled" conclusion was wrong.** It was a descriptor-byte bug, not a
+slot gate. The HD 4:2:2 descriptor must use `byte4`=`04` (`7a 29 02 01 04 06`),
+matching the **factory 4:2:2 descriptors already in the firmware table**
+(`0x63e351a4` etc.). The earlier tests wrote `byte4`=`00`, which is malformed — the
+record is silently ignored and the camera falls back to stock 8-bit 4:2:0, which
+*looked* like a capability gate. With `byte4`=`04` on the correct per-framerate
+record (descriptor-only, stock bitrate, no sub-descriptor), 25p, 30p and 60p all
+record real 10-bit 4:2:2, clean, in S-Log3:
+
+| rate | record (descriptor) | class | verified |
+|---|---|---|---|
+| 25p PAL | `0x63e3458d` (fps `0x12c0`) | `0x29` | ✅ C0006 25p 55M, 168f clean |
+| 30p NTSC | `0x63e34529` (fps `0x0fa4`) | `0x29` | ✅ C0001 29.97p 51M, 168f clean |
+| 60p NTSC | `0x63e34461` (fps `0x07d2`) | `0x2a` | ✅ C0003 59.94p 56M, 360f clean |
+
+Transform: `64 29 01 00 05 07` → `7a 29 02 01 04 06` (`0x29`), or `64 2a 01 00 05
+07` → `7a 2a 02 01 04 06` (`0x2a`, 50/60p). 30p/60p need the body in NTSC mode.
+120p is 249 Mpix/s — over the ~207 Mpix/s encoder ceiling — so it likely cannot
+(untested). The earlier "byte-identical 30p record stayed 8-bit" result is
+explained: that record carried `byte4`=`00`.
 
 **fps-code caution (why the 25p record was easy to miss).** The record fps field
 (`+0x2e`) is a timebase code, and the NTSC rates carry the `×1.001` factor:

@@ -1,22 +1,25 @@
 -- a7 III Cine: double-click to apply or revert ALL RAM mods to the Sony a7 III.
 -- The claim race runs in a Terminal window (live progress) and this app quits.
 -- RAM-only, battery pull reverts.
--- EDIT THIS to your clone's run.sh path:
 set runsh to (POSIX path of (path to home folder)) & "a7iii-encoder-mods/run.sh"
 
 activate
 
-set modeList to {"Apply ALL mods  —  4K 4:2:2 10-bit (25p) + HD 4:2:2 10-bit (25p) + HD 194M (24-60p) + 100p 300M + 120p + short GOP", "Revert ALL mods to stock"}
+set modeList to {"Apply ALL mods (RAM)  —  4K 4:2:2 10-bit (25p) + HD 4:2:2 10-bit (25p) + HD 194M (24-60p) + 100p 300M + 120p + short GOP", "Make PERMANENT  —  flash ALL framerates 4:2:2 10-bit (PAL 4K25/HD25/50/100p + NTSC 4K24/30/HD24/30/60/120p); survives battery pull", "Revert RAM mods to stock", "Revert FLASH to stock (undo Make PERMANENT)"}
 
 set chosen to choose from list modeList with title "a7 III Cine" with prompt "Camera ON, USB = Mass Storage, plugged in.
 
 Pick one. A Terminal window opens: flip power OFF->ON until it says CLAIMED.
-(A battery pull reverts everything.)" default items {item 1 of modeList} OK button name "Apply" cancel button name "Cancel"
+RAM mods revert on battery pull. PERMANENT writes flash (recovery = Revert FLASH, or a Sony firmware update)." default items {item 1 of modeList} OK button name "Apply" cancel button name "Cancel"
 if chosen is false then return
 set c to item 1 of chosen
 
 if c starts with "Apply ALL" then
 	set cmd to "all"
+else if c starts with "Make PERMANENT" then
+	set cmd to "flash-all"
+else if c starts with "Revert FLASH" then
+	set cmd to "flash-all-off"
 else
 	set cmd to "all-off"
 end if

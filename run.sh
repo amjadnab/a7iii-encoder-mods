@@ -93,6 +93,8 @@ case "$1" in
   flash-ntsc)         run_race "$H/libJit_flash_ntsc_apply.so" ;;
   flash-ntsc-off)     run_race "$H/libJit_flash_ntsc_putback.so" ;;
   flash-120p)         run_race "$H/libJit_flash_120p_apply.so" ;;
+  flash-all)          run_race "$H/libJit_flash_all_apply.so" ;;
+  flash-all-off)      run_race "$H/libJit_flash_all_putback.so" ;;
   flash-120p-off)     run_race "$H/libJit_flash_120p_putback.so" ;;
   flash-bundle-off) run_race "$H/libJit_flash_bundle_putback.so" ;;
 

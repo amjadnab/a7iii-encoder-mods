@@ -168,6 +168,16 @@ Every push builds all helpers in CI ([`build.yml`](.github/workflows/build.yml))
 
 3. Shoot. **Battery-pull to revert** (or run `hd-br194-off`).
 
+### One-click bundle (PAL)
+
+`sudo ./run.sh all` applies a PAL-coherent cinema set in one claim: 4K 4:2:2
+10-bit (25p, **Long-GOP** — the stable path, not all-intra), HD 4:2:2 10-bit
+(25p), HD 194M (24–60p), 100p 300M and short GOP. `all-off` reverts them.
+`a7III-Cine.applescript` wraps this in a double-clickable macOS app (edit the
+`runsh` path to your clone, then `osacompile -o "a7 III Cine.app"
+a7III-Cine.applescript`). 4K 4:2:2 bitrate variants: `uhd-422-200m` (efficient,
+167M), `uhd-422` (249M), `uhd-422-400m` (326M).
+
 ## How it works
 
 The camera dlopens a helper `.so` from its RAM disk; the helper patches

@@ -173,13 +173,30 @@ corruption.** The 4:2:2 path engages at any bitrate value *as long as the `+0x48
 buffer-geometry field is written*; it is that geometry field, not a specific
 bitrate, that routes the record to the 10-bit 4:2:2 encoder. (A variant that
 rewrote only the descriptor/bitrate/CPB and omitted `+0x48` fell back to stock
-8-bit — that is the missing geometry field, not a bitrate gate.) Verified at the
-top of the range: `uhd-422-400m` (bitrate field ×4⁄3, CPB unchanged, `+0x48`
-kept) records real 3840×2160 10-bit 4:2:2 at **326M measured** (up from 249M at
-the 300M setting), decodes clean, and a V30 card sustains it. But the Long-GOP
-corruption rate is unchanged at 400M (~1/14 on a detailed scene): the overrun is
-driven by per-frame complexity peaks, roughly independent of the average bitrate,
-so a higher ceiling buys image quality, not stability.
+8-bit — that is the missing geometry field, not a bitrate gate.) Full sweep (Long-GOP, same
+dense-detail scene, `+0x48` kept in every case):
+
+| setting | measured | 4:2:2 10-bit | corrupt frames |
+|---|---|---|---|
+| `uhd-422-200m` | 167M | ✅ | 2 / 16 |
+| `uhd-422` (300M) | 249M | ✅ | 1 / 14 |
+| `uhd-422-400m` | 326M | ✅ | 1 / 14 |
+| `uhd-max` (all-intra 300M) | 250M | ✅ | 5 / 14 |
+
+So 4K 4:2:2 engages at any bitrate from ~200M to ~400M, and the corruption rate
+is **roughly bitrate-independent** (~1–2 frames in ~15 on a torture scene) — a
+higher ceiling buys image quality, a lower one buys smaller files and longer
+record time, but neither changes stability. The only lever that moves corruption
+is **GOP: Long-GOP is ~5× cleaner than all-intra.** The overrun is driven by
+per-frame spatial-complexity peaks inherent to this encoder path, so extreme
+fine-repetitive detail will still drop the occasional frame at any bitrate. A V30
+card sustains all three bitrates (the corruption is not the card). `uhd-422-200m`
+ships as the efficient option (167M 10-bit 4:2:2 — still well above stock 8-bit
+100M), `uhd-422-400m` as the quality option.
+
+To retune bitrate on an already-4:2:2 record, flip only the two bitrate fields
+(`0x63e3408c`, `0x63e34094`); the descriptor, CPB, sub-descriptor and `+0x48`
+stay put.
 
 The clip is genuine 10-bit 4:2:2, measured from raw pixels: 753 distinct luma
 levels (564 not divisible by 4, so true 10-bit not upscaled — 3.9× the tonal

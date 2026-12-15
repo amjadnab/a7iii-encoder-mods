@@ -6,6 +6,9 @@ was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 
 ## [Unreleased]
 
+### Investigated
+- **4K 4:2:2 encoder stability isolated.** Extreme high-frequency detail intermittently corrupts individual frames at the ~300M that 4K 4:2:2 requires — **not the SD card** (corrupt frames are full-size, not truncated; the old slow card recorded 297M clean). Controlled same-scene test: all-intra 300M (`uhd-max`) = 5/14 corrupt, Long-GOP 300M (`uhd-422`) = 1/14 (5× better). 4K 4:2:2 is **all-or-nothing on bitrate** — descriptor-only and a lowered ~200M both silently revert to stock 8-bit 4:2:0 99M, so there is no intermediate-bitrate fix. Mitigation: prefer `uhd-422` (Long-GOP) over `uhd-max` (all-intra) for 4K 4:2:2, and avoid extreme fine-repetitive detail. Added raw-pixel verification of the clean path: true 10-bit (753 luma levels, 564 not ÷4 → 3.9× the tonal steps of 8-bit), chroma 1920×2160 (full height = real 4:2:2), S-Log3 range correct, 273/273 all-I frames at 249 Mbps mean.
+
 ### Added
 - **HD 4:2:2 10-bit internal, 50p (PAL)** (`hd-422-50p`) — real 10-bit 4:2:2 at 1080p 50p, descriptor-only on the 50p record (`0x63e344c5`, class 0x2a, same transform as 60p). Verified: C0002 = 50p `yuv422p10le` 58M, 288 frames clean, S-Log3.
 - **HD 4:2:2 10-bit internal, 30p + 60p** (`hd-422-30p`, `hd-422-60p`; needs NTSC mode) — real 10-bit 4:2:2 (`yuv422p10le`) at 1080p 30p and 60p. **Corrects the earlier "30p/60p 4:2:2-disabled above av-cam" finding**, which was a descriptor-byte bug (`byte4`=`00` is malformed → silent 8-bit fallback), not a slot gate. Fix: descriptor-only `byte4`=`04` on each framerate's own record (`0x63e34529` 30p class 0x29; `0x63e34461` 60p class 0x2a), matching the firmware's factory 4:2:2 descriptors. Verified: C0001 = 29.97p `yuv422p10le` 51M 168f clean; C0003 = 59.94p `yuv422p10le` 56M 360f clean, both S-Log3.

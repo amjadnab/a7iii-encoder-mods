@@ -145,6 +145,37 @@ are different record classes; do not cross the values. `hdcomp0` red-garbaged th
 S-Log3 HD preview because it writes the descriptor on several records *plus* their
 sub-descriptors; the single-record descriptor-only path is clean.
 
+### 4K 4:2:2 encoder stability (corruption on extreme detail)
+
+4K 4:2:2 10-bit records reliably on normal subjects, but **extreme
+high-frequency detail** (e.g. a dense repetitive wood-slat wall) intermittently
+corrupts individual frames — fine uniform stripe garbage, not real image.
+Isolated with a controlled same-scene test:
+
+| config | corrupt frames (dense-detail scene) |
+|---|---|
+| all-intra 300M (`uhd-max` = `uhd-422` + `uhd-alli`) | 5 / 14 |
+| Long-GOP 300M (`uhd-422` alone) | 1 / 14 |
+| descriptor-only / ~200M (falls back to 8-bit) | 0 / 14 (but not 4:2:2) |
+
+**It is not the SD card.** The corrupt frames are *full-size* (≈1.2 MB, same as
+clean frames) — a card buffer underrun truncates frames, these aren't truncated —
+and the old slow card recorded 297M clean. Root cause is the encoder's
+rate-control/buffer overrunning on extreme spatial complexity at the ~300M that
+4K 4:2:2 requires; GOP=1 (all-intra) makes every frame a heavy I-frame, so more
+overrun. **There is no bitrate fix: 4K 4:2:2 is all-or-nothing — the encoder only
+enters the 10-bit 4:2:2 path at the full ~300M + CPB combo; descriptor-only and a
+lowered ~200M both silently revert to stock 8-bit 4:2:0 99M.** So the only
+mitigation is **prefer `uhd-422` (Long-GOP) over `uhd-max` (all-intra) for 4K
+4:2:2** (5× fewer corrupt frames), and avoid extreme fine-repetitive detail on
+the all-intra path. Normal scenes (C0001 office) record 273/273 frames clean.
+
+The clip is genuine 10-bit 4:2:2, measured from raw pixels: 753 distinct luma
+levels (564 not divisible by 4, so true 10-bit not upscaled — 3.9× the tonal
+steps of 8-bit), chroma plane 1920×2160 (half width, *full* height = 4:2:2, not
+4:2:0's 1920×1080), S-Log3 range correct (median 441, 0% clipped), ~249 Mbps
+mean across 273 all-I frames.
+
 ## Negative result 1 — 25p 6K oversample tiles 3×
 
 **Goal:** route PAL 25p through the 6K sensor readout (as the a7 III's 24p

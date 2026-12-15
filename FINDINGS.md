@@ -163,12 +163,23 @@ clean frames) — a card buffer underrun truncates frames, these aren't truncate
 and the old slow card recorded 297M clean. Root cause is the encoder's
 rate-control/buffer overrunning on extreme spatial complexity at the ~300M that
 4K 4:2:2 requires; GOP=1 (all-intra) makes every frame a heavy I-frame, so more
-overrun. **There is no bitrate fix: 4K 4:2:2 is all-or-nothing — the encoder only
-enters the 10-bit 4:2:2 path at the full ~300M + CPB combo; descriptor-only and a
-lowered ~200M both silently revert to stock 8-bit 4:2:0 99M.** So the only
-mitigation is **prefer `uhd-422` (Long-GOP) over `uhd-max` (all-intra) for 4K
-4:2:2** (5× fewer corrupt frames), and avoid extreme fine-repetitive detail on
-the all-intra path. Normal scenes (C0001 office) record 273/273 frames clean.
+overrun. The mitigation is **prefer `uhd-422` (Long-GOP) over `uhd-max`
+(all-intra) for 4K 4:2:2** (5× fewer corrupt frames), and avoid extreme
+fine-repetitive detail on the all-intra path. Normal scenes (C0001 office) record
+273/273 frames clean.
+
+**Bitrate is tunable (within ~300–400M) — raising it does not fix the
+corruption.** The 4:2:2 path engages at any bitrate value *as long as the `+0x48`
+buffer-geometry field is written*; it is that geometry field, not a specific
+bitrate, that routes the record to the 10-bit 4:2:2 encoder. (A variant that
+rewrote only the descriptor/bitrate/CPB and omitted `+0x48` fell back to stock
+8-bit — that is the missing geometry field, not a bitrate gate.) Verified at the
+top of the range: `uhd-422-400m` (bitrate field ×4⁄3, CPB unchanged, `+0x48`
+kept) records real 3840×2160 10-bit 4:2:2 at **326M measured** (up from 249M at
+the 300M setting), decodes clean, and a V30 card sustains it. But the Long-GOP
+corruption rate is unchanged at 400M (~1/14 on a detailed scene): the overrun is
+driven by per-frame complexity peaks, roughly independent of the average bitrate,
+so a higher ceiling buys image quality, not stability.
 
 The clip is genuine 10-bit 4:2:2, measured from raw pixels: 753 distinct luma
 levels (564 not divisible by 4, so true 10-bit not upscaled — 3.9× the tonal

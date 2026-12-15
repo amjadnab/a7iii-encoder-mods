@@ -72,6 +72,7 @@ case "$1" in
   hd-422-30p-off)       run_race "$H/libJit_hd_422_30p_putback.so" ;;
   hd-422-pal-off)       run_race "$H/libJit_hd_422_pal_putback.so" ;;
   uhd-422)       run_race "$H/libJit_uhd_422_apply.so" ;;
+  uhd-422-400m)       run_race "$H/libJit_uhd_422_400m_apply.so" ;;
   uhd-422-off)   run_race "$H/libJit_uhd_422_putback.so" ;;
   uhd-422-ntsc)      run_race "$H/libJit_uhd_422_ntsc_apply.so" ;;
   uhd-422-ntsc-off)  run_race "$H/libJit_uhd_422_ntsc_putback.so" ;;

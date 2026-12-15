@@ -257,6 +257,11 @@ on this card class.
 The encoder-record view is settled: the UHD record table holds **only ≤30p
 records** (24/25/30p, `M=3`); the `M=2` N=60/48 entries in the same region are the
 **HD** 120p/100p records, not 4K. There is no 4K 50p encoder record to patch.
+**Re-confirmed 2026-12-15** by a full scan of the record table: every 4K (3840-wide)
+record is 24/25/30p — zero entries above 30p. So 4K 50p is not a firmware unlock at
+all; it is **silicon-locked** (the 24MP sensor cannot read 4K, oversampled from 6K,
+at 50fps — the bandwidth Sony reserved for the a7S III / FX3 sensors). Closed:
+fabricating a record cannot produce frames the sensor does not deliver.
 
 A later deep pass (sensor-readout layer, not just the encoder records) pinned down
 *why* and *where* 4K 50p is gated. Summary of what was established on camera and

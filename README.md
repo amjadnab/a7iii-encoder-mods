@@ -178,6 +178,41 @@ Every push builds all helpers in CI ([`build.yml`](.github/workflows/build.yml))
 a7III-Cine.applescript`). 4K 4:2:2 bitrate variants: `uhd-422-200m` (efficient,
 167M), `uhd-422` (249M), `uhd-422-400m` (326M).
 
+## Flash persistence (permanent — ⚠️ higher risk)
+
+Every mod above is RAM-only and reverts on battery pull. To make a mod **permanent**
+(survive power cycles, no re-apply), you can bake it into the camera's `av-cam`
+firmware partition:
+
+```sh
+sudo ./run.sh flash-bundle     # bake the whole PAL set into /system/av-cam.bin
+sudo ./run.sh flash-uhd422     # or just 4K 4:2:2 25p
+```
+
+Then **power-cycle** the camera; the patched firmware loads at boot and the mod is
+live with nothing applied.
+
+**How it's done safely:** the flash already holds the stock `av-cam.bin`, so the
+helper only rewrites the handful of changed bytes in place (≈80 bytes for the full
+bundle) via `/system/av-cam.bin`. It runs a two-pass guard — it reads every target
+first and **writes nothing** unless each one is exactly the stock (or already-patched)
+value — then `fsync`s and reads every byte back to verify. FAT structures are
+untouched (same size, same offsets).
+
+**⚠️ This writes your camera's firmware flash. Risks:**
+- A bad/interrupted write can leave the imaging core unable to boot — **no recording**.
+- `av-cam` loads *after* the main Linux + USB + update mode, so those stay alive and
+  the camera is **recoverable**, two ways:
+  - `sudo ./run.sh flash-bundle-off` (or `flash-uhd422-off`) writes the stock bytes back, or
+  - re-run Sony's official firmware updater (`FirmwareData_ILCE7M3V404.dat`), which
+    rewrites the partition.
+- After flashing, **a battery pull no longer reverts** — use the `-off` command or a
+  Sony update.
+- Verify the RAM version of a mod records cleanly **before** you flash it.
+
+Verified: after `flash-bundle` + battery pull + no RAM mod, the camera records 4K 25p
+and 1080 25p in real 10-bit 4:2:2 (clean decode) straight from flash.
+
 ## How it works
 
 The camera dlopens a helper `.so` from its RAM disk; the helper patches

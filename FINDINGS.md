@@ -276,19 +276,28 @@ encoder is not the limit; the readout is. A firmware VTS change would be the onl
 software lever, and it sits behind vtable dispatch at the sensor-bus layer (see
 Work in progress). Even reached, the full-width readout bandwidth likely caps it.
 
-### Flash-patch route — mechanically viable, recoverable, but no target yet
+### Flash-patch route — implemented, verified persistent, recoverable
 
-For the record (read-only recon, nothing written): `av-cam.bin` is a plain file in
-the FAT12 partition `nflasha3`, mounted read-write at `/system`, reachable from the
-jiritsu service-mode shell both as `/system/av-cam.bin` and raw `/dev/nflasha3`;
-the on-flash head is byte-identical to the extracted image. The updater "hash"
-(`hash_check.sh`) is an md5 **update-skip cache**, not a signature gate, and the
-official `.dat` updater rewrites `nflasha3` — a recovery path. Because av-cam is a
-post-boot imaging-subsystem firmware, a bad av-cam should crash only the imaging
-core and leave main Linux + USB + update mode alive. So a persistent flash patch is
-*possible and recoverable* — but flashing only makes an exec patch permanent, and
-there is no known exec patch that produces 50p (single readout mode; VTS unlocated).
-Not written.
+`av-cam.bin` is a plain file in the FAT12 partition `nflasha3`, mounted read-write
+at `/system`, reachable from the jiritsu service-mode shell both as
+`/system/av-cam.bin` and raw `/dev/nflasha3` (av-cam at raw offset `0x14000`); the
+on-flash copy is byte-identical to the extracted image, so a record field at VA
+lives at file offset `VA - 0x635c6000`. The updater "hash" (`hash_check.sh`) is an
+md5 **update-skip cache**, not a signature gate, and the official `.dat` updater
+rewrites `nflasha3` — a recovery path. av-cam is a post-boot imaging firmware, so a
+bad image crashes only the imaging core and leaves main Linux + USB + update mode
+alive.
+
+These **data** record patches (unlike the unlocated exec/VTS work) persist cleanly
+when baked into the file, because the encoder re-reads the record table at boot.
+`flash_bundle.c` / `flash_uhd422.c` rewrite only the changed bytes in place (≈80 for
+the full bundle, 20 for 4K-only) with a two-pass guard (verify-all-then-write, or
+write nothing) and read-back verification. **Verified:** after `flash-bundle` + a
+battery pull with no RAM mod applied, the camera records 4K 25p and 1080 25p in real
+10-bit 4:2:2, clean decode, straight from flash. Recovery: `flash-bundle-off` writes
+the stock bytes back, or the Sony `.dat` updater restores the partition. (The 4K
+**50p** readout change is still not flashable — that is an exec/VTS path, not a
+record-table data field, and remains unlocated.)
 
 ## The VTS write site — chased and closed
 

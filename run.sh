@@ -84,8 +84,13 @@ case "$1" in
   # for stability — see FINDINGS "4K 4:2:2 encoder stability".
   all)     run_race "$H/libJit_hd_422_pal_apply.so" "$H/libJit_hd50_apply.so" "$H/libJit_hd_br194_apply.so" "$H/libJit_hd_gop6_apply.so" "$H/libJit_hd100_300m_apply.so" "$H/libJit_uhd_422_apply.so" ;;
   all-off) run_race "$H/libJit_uhd_422_putback.so" "$H/libJit_hd_gop6_putback.so" "$H/libJit_hd_br194_putback.so" "$H/libJit_hd50_putback.so" "$H/libJit_hd100_300m_putback.so" "$H/libJit_hd_422_pal_putback.so" ;;
+  # --- PERSISTENT flash (survives battery pull). BRICK RISK. See README "Flash". ---
+  flash-uhd422)     run_race "$H/libJit_flash_uhd422_apply.so" ;;
+  flash-uhd422-off) run_race "$H/libJit_flash_uhd422_putback.so" ;;
+  flash-bundle)     run_race "$H/libJit_flash_bundle_apply.so" ;;
+  flash-bundle-off) run_race "$H/libJit_flash_bundle_putback.so" ;;
 
-  *) echo "usage: sudo $0 {all|hd-br194|uhd-br150|uhd-br300|uhd-422|uhd-422-200m|uhd-422-400m|uhd-422-ntsc|hd-422-pal|hd-422-ntsc|hd-422-30p|hd-422-50p|hd-422-60p|uhd-alli|uhd-alli-300|hd-gop6|hfr-sgop-pal|hd-alli|hd-alli-194|hd100-300m|hd50|hd100}[-off] | jrun <helper.so>"
+  *) echo "usage: sudo $0 {all|flash-bundle|flash-uhd422|hd-br194|uhd-br150|uhd-br300|uhd-422|uhd-422-200m|uhd-422-400m|uhd-422-ntsc|hd-422-pal|hd-422-ntsc|hd-422-30p|hd-422-50p|hd-422-60p|uhd-alli|uhd-alli-300|hd-gop6|hfr-sgop-pal|hd-alli|hd-alli-194|hd100-300m|hd50|hd100}[-off] | jrun <helper.so>"
      echo "4:2:2 enable (hdcomp0) and 120p (hd120) come from Arcane Lantern's kit; see README."
      exit 2 ;;
 esac

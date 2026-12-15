@@ -75,6 +75,8 @@ case "$1" in
   uhd-422-400m)       run_race "$H/libJit_uhd_422_400m_apply.so" ;;
   uhd-422-500m)       run_race "$H/libJit_uhd_422_500m_apply.so" ;;
   flash-4k500)        run_race "$H/libJit_flash_4k500_apply.so" ;;
+  flash-4k500-ntsc)     run_race "$H/libJit_flash_4k500_ntsc_apply.so" ;;
+  flash-4k500-ntsc-off) run_race "$H/libJit_flash_4k500_ntsc_putback.so" ;;
   flash-4k500-off)    run_race "$H/libJit_flash_4k500_putback.so" ;;
   uhd-422-500m-off)   run_race "$H/libJit_uhd_422_500m_putback.so" ;;
   uhd-422-200m)       run_race "$H/libJit_uhd_422_200m_apply.so" ;;

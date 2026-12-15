@@ -123,8 +123,12 @@ record real 10-bit 4:2:2, clean, in S-Log3:
 
 Transform: `64 29 01 00 05 07` → `7a 29 02 01 04 06` (`0x29`), or `64 2a 01 00 05
 07` → `7a 2a 02 01 04 06` (`0x2a`, 50/60p). 30p/60p need the body in NTSC mode.
-120p is 249 Mpix/s — over the ~207 Mpix/s encoder ceiling — so it likely cannot
-(untested). The earlier "byte-identical 30p record stayed 8-bit" result is
+120p is 249 Mpix/s — over the ~207 Mpix/s encoder ceiling (the same wall as 4K
+30p). **Tested and confirmed:** forcing 4:2:2 on the 120p HFR record (class `0x33`,
+`64 33 01 00 01 07` → `7a 33 02 01 00 06`) applies cleanly but the encoder rejects
+it and falls back to 8-bit 4:2:0 (S&Q clip = `High` 8-bit, 17M). So 120p 4:2:2 is a
+genuine throughput limit, not a descriptor bug. 100p (207 Mpix/s) *does* take 4:2:2
+via `hd100`. The earlier "byte-identical 30p record stayed 8-bit" result is
 explained: that record carried `byte4`=`00`.
 
 **fps-code caution (why the 25p record was easy to miss).** The record fps field

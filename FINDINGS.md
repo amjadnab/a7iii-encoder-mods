@@ -81,22 +81,31 @@ output size. Verified: **C0120 = 3840×2160 25p `yuv422p10le` 10-bit 248M**, 105
 frames decode clean, a 1:1 center crop resolves 1–2px detail (true 4K, not
 upscaled).
 
-**Framerate coverage is a clean throughput law.** The 4:2:2 10-bit encoder
-sustains ~207–210 Mpix/s:
+**Framerate coverage — 4K 24p, 25p AND 30p all record 4:2:2 10-bit.** A full
+measured 10-bit test campaign (see `tests/10bit/`) corrected the earlier
+"4K 30p → 8-bit throughput wall" conclusion:
 
-| mode | Mpix/s | 4:2:2 10-bit |
+| mode | 4:2:2 10-bit | measured |
 |---|---|---|
-| 1080p100 | 207 | ✅ 210M |
-| 4K 24p (23.976) | 207 | ✅ C0002 = 290M |
-| 4K 25p | 207 | ✅ C0120 = 248M |
-| 4K 30p (29.97) | 248 | ❌ falls back to 8-bit 4:2:0 (C0001 = 104M) |
+| 4K 24p | ✅ | 294M, 746 luma levels |
+| 4K 25p | ✅ | 167–248M, up to 1024 levels |
+| 4K 30p (29.97) | ✅ | **290M, 958 levels, clean** (C0002, 29.95 fps) |
 
-4K 24p and 25p (both 207 Mpix/s) record 4:2:2 10-bit; 4K 30p (248 Mpix/s) is over
-the encoder's rate and reverts to stock. So this is shipped for **24p + 25p**.
-`uhd-422` does 25p (PAL); `uhd-422-ntsc` does 24p (switch the body to NTSC first,
-Setup → NTSC/PAL Selector, which reformats the card). This correlates with, but
-is independent of, the 4K **50p** readout wall (Negative result 3): 50p is gated
-at the sensor, this at the encoder.
+The earlier negative was a **wrong-record** error, not a rate limit. `uhd_422_ntsc`
+patches the 4K NTSC record at `0x63e34204` ("rec C") and its comment claims 30p is
+"omitted (over ~207 Mpix/s)". But **4K 24p and 30p share rec C** — fps is a separate
+selector — so patching it for 24p enables 30p too. The old 4K-30p test instead
+patched record `0x02` (a different 4K-30p bitrate variant), which stayed 8-bit and
+looked like a gate. With rec C patched, 4K 30p records real 10-bit 4:2:2.
+
+**The ~207 Mpix/s "throughput law" is therefore wrong.** 4K 30p is 248 Mpix/s and
+works; 1080p120 is 249 Mpix/s and does *not* (stays 8-bit). Near-identical pixel
+rates, opposite results — so the only remaining 4:2:2 holdout, **1080p120**, is
+limited by its HFR record path (class `0x33`), not by a pixel-throughput ceiling.
+`uhd-422` does 25p (PAL); `uhd-422-ntsc` does 24p **and 30p** (switch the body to
+NTSC first, Setup → NTSC/PAL Selector, which reformats the card). This is
+independent of the 4K **50p** readout wall (Negative result 3): 50p is gated at the
+sensor.
 
 **HD (1080p) 4:2:2 10-bit** works the same way, with one simplification: the HD
 records' `+0x48` buffer field is already 1080-correct, so only the descriptor,
@@ -123,8 +132,8 @@ record real 10-bit 4:2:2, clean, in S-Log3:
 
 Transform: `64 29 01 00 05 07` → `7a 29 02 01 04 06` (`0x29`), or `64 2a 01 00 05
 07` → `7a 2a 02 01 04 06` (`0x2a`, 50/60p). 30p/60p need the body in NTSC mode.
-120p is 249 Mpix/s — over the ~207 Mpix/s encoder ceiling (the same wall as 4K
-30p). **Tested and confirmed:** forcing 4:2:2 on the 120p HFR record (class `0x33`,
+120p stays 8-bit 4:2:0 — the one 4:2:2 holdout. (Not a pixel-rate wall: 4K 30p at
+248 Mpix/s records 4:2:2, so the 120p limit is its HFR record path, class 0x33.) **Tested and confirmed:** forcing 4:2:2 on the 120p HFR record (class `0x33`,
 `64 33 01 00 01 07` → `7a 33 02 01 00 06`) applies cleanly but the encoder rejects
 it and falls back to 8-bit 4:2:0 (S&Q clip = `High` 8-bit, 17M). So 120p 4:2:2 is a
 genuine throughput limit, not a descriptor bug. 100p (207 Mpix/s) *does* take 4:2:2

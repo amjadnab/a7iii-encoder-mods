@@ -9,3 +9,4 @@ venv/
 tools/
 __pycache__/
 *.pyc
+# raw test clips (large, local only)

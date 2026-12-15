@@ -51,6 +51,7 @@ to firmware 4.04 and must not be used on any other version.**
 | **100p 300M** | `hd100-300m` | 100p/120p to 300M (needs 4:2:2 first) | ✅ 292M 4:2:2 |
 | HD 50M base | `hd50` | restores HD 50M record rows if needed | ✅ |
 | 100p enable | `hd100` | enable 100p/120p HFR | ✅ |
+| 1080p120 4:2:2 | `hd-422-120p-v2` | 1080p120 10-bit 4:2:2 (5-field) | ✅ C0007 205M |
 
 Apply **4:2:2 first** (`hdcomp0`, from Arcane Lantern's kit) — the bitrate mods
 raise the ceiling; 4:2:2 chroma comes from that component. Each `-off` reverts.

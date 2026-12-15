@@ -88,6 +88,12 @@ case "$1" in
   flash-uhd422)     run_race "$H/libJit_flash_uhd422_apply.so" ;;
   flash-uhd422-off) run_race "$H/libJit_flash_uhd422_putback.so" ;;
   flash-bundle)     run_race "$H/libJit_flash_bundle_apply.so" ;;
+  hd-422-120p-v2)     run_race "$H/libJit_hd_422_120p_v2_apply.so" ;;
+  hd-422-120p-v2-off) run_race "$H/libJit_hd_422_120p_v2_putback.so" ;;
+  flash-ntsc)         run_race "$H/libJit_flash_ntsc_apply.so" ;;
+  flash-ntsc-off)     run_race "$H/libJit_flash_ntsc_putback.so" ;;
+  flash-120p)         run_race "$H/libJit_flash_120p_apply.so" ;;
+  flash-120p-off)     run_race "$H/libJit_flash_120p_putback.so" ;;
   flash-bundle-off) run_race "$H/libJit_flash_bundle_putback.so" ;;
 
   *) echo "usage: sudo $0 {all|flash-bundle|flash-uhd422|hd-br194|uhd-br150|uhd-br300|uhd-422|uhd-422-200m|uhd-422-400m|uhd-422-ntsc|hd-422-pal|hd-422-ntsc|hd-422-30p|hd-422-50p|hd-422-60p|uhd-alli|uhd-alli-300|hd-gop6|hfr-sgop-pal|hd-alli|hd-alli-194|hd100-300m|hd50|hd100}[-off] | jrun <helper.so>"

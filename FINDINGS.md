@@ -98,10 +98,11 @@ selector — so patching it for 24p enables 30p too. The old 4K-30p test instead
 patched record `0x02` (a different 4K-30p bitrate variant), which stayed 8-bit and
 looked like a gate. With rec C patched, 4K 30p records real 10-bit 4:2:2.
 
-**The ~207 Mpix/s "throughput law" is therefore wrong.** 4K 30p is 248 Mpix/s and
-works; 1080p120 is 249 Mpix/s and does *not* (stays 8-bit). Near-identical pixel
-rates, opposite results — so the only remaining 4:2:2 holdout, **1080p120**, is
-limited by its HFR record path (class `0x33`), not by a pixel-throughput ceiling.
+**The ~207 Mpix/s "throughput law" is therefore wrong, and there are no holdouts
+left — every framerate records 4:2:2 10-bit, including 1080p120** (see the 120p
+crack below). 4K 30p is 248 Mpix/s and works; 1080p120 is 249 Mpix/s and also
+works once its HFR record gets the full 5-field treatment. No pixel-throughput
+ceiling exists.
 `uhd-422` does 25p (PAL); `uhd-422-ntsc` does 24p **and 30p** (switch the body to
 NTSC first, Setup → NTSC/PAL Selector, which reformats the card). This is
 independent of the 4K **50p** readout wall (Negative result 3): 50p is gated at the
@@ -132,13 +133,21 @@ record real 10-bit 4:2:2, clean, in S-Log3:
 
 Transform: `64 29 01 00 05 07` → `7a 29 02 01 04 06` (`0x29`), or `64 2a 01 00 05
 07` → `7a 2a 02 01 04 06` (`0x2a`, 50/60p). 30p/60p need the body in NTSC mode.
-120p stays 8-bit 4:2:0 — the one 4:2:2 holdout. (Not a pixel-rate wall: 4K 30p at
-248 Mpix/s records 4:2:2, so the 120p limit is its HFR record path, class 0x33.) **Tested and confirmed:** forcing 4:2:2 on the 120p HFR record (class `0x33`,
-`64 33 01 00 01 07` → `7a 33 02 01 00 06`) applies cleanly but the encoder rejects
-it and falls back to 8-bit 4:2:0 (S&Q clip = `High` 8-bit, 17M). So 120p 4:2:2 is a
-genuine throughput limit, not a descriptor bug. 100p (207 Mpix/s) *does* take 4:2:2
-via `hd100`. The earlier "byte-identical 30p record stayed 8-bit" result is
-explained: that record carried `byte4`=`00`.
+**Correction (2026-12-15): 1080p120 records 4:2:2 10-bit too — it was never a
+throughput wall.** The earlier 120p attempt flipped *only* the descriptor
+(`64 33 01 00 01 07` → `7a 33 02 01 00 06`) and fell back to 8-bit, which looked
+like a hardware limit. The fix is the same 5-field treatment `hd100` uses on 100p:
+descriptor **+ bitrate (→200M) + two CPB bytes + the HFR `create_ch` field** in the
+`0x63e38xxx` region. The `create_ch` entries pair with the HFR records in table
+order (`000101020107` → `010201020006`): 120p's record `0x63e342d1` is the 1st HFR
+record → `create_ch` `0x63e38ae4`; 100p's `0x63e34335` is the 2nd → `0x63e38b0c`
+(what `hd100` already used). With all five fields, 1080p120 records **real 10-bit
+4:2:2** — C0007 = 1920×1080 119.88 fps `yuv422p10le` 10-bit 205M, clean (normal
+movie mode, not S&Q; a7III has a straight 120p record on NTSC). `hd-422-120p-v2`.
+This `create_ch` pipeline field is the HFR (and 50/60p) analogue of 4K's `+0x48`
+geometry field: the descriptor alone is not enough; the matching pipeline/channel
+field must move with it. The earlier "byte-identical 30p record stayed 8-bit"
+result is explained: that record carried `byte4`=`00`.
 
 **fps-code caution (why the 25p record was easy to miss).** The record fps field
 (`+0x2e`) is a timebase code, and the NTSC rates carry the `×1.001` factor:

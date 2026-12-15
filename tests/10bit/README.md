@@ -11,9 +11,10 @@ framerate in S-Log3 (PP8).
 | | 24p | 25p | 30p | 50p | 60p | 100p | 120p |
 |---|---|---|---|---|---|---|---|
 | **4K** (3840×2160) | ✅ | ✅ | ✅ | — | — | — | — |
-| **HD** (1920×1080) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| **HD** (1920×1080) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-✅ = real 10-bit 4:2:2. ❌ = stays 8-bit 4:2:0. (4K is 24/25/30p only; 50p is the
+✅ = real 10-bit 4:2:2. **Every framerate records 10-bit 4:2:2 — no holdouts.**
+(4K is 24/25/30p only; 50p is the
 sensor-readout wall, not an encoder limit.)
 
 ## Measured (raw pixels)
@@ -29,7 +30,7 @@ sensor-readout wall, not an encoder limit.)
 | HD 50p | 1920×1080 | High 4:2:2 | **10-bit** | 740 | 3.98× | 172M |
 | HD 60p | 1920×1080 | High 4:2:2 | **10-bit** | 741 | 3.98× | 145M |
 | HD 100p | 1920×1080 | High 4:2:2 | **10-bit** | 784 | 3.98× | 301M |
-| HD 120p | 1920×1080 | High | 8-bit | 201 | 1.0× | 103M |
+| HD 120p | 1920×1080 | High 4:2:2 | **10-bit** | — | ~4× | 205M (`hd-422-120p-v2`) |
 | HD 50p (stock) | 1920×1080 | High | 8-bit | 190 | 1.0× | 172M |
 
 Every 10-bit clip uses 740–1024 distinct luma values with ~60% of them *not*
@@ -45,10 +46,11 @@ divisible by 4 (so it is genuine 10-bit, not 8-bit upscaled), and chroma planes 
    "4K 30p → 8-bit throughput wall" was a wrong-record error. 4K 24p and 30p share
    the NTSC "rec C" record (`0x63e34204`), so `uhd-422-ntsc` enables both; the old
    negative patched a different 4K-30p variant.
-2. **There is no ~207 Mpix/s ceiling.** 4K 30p (248 Mpix/s) works; 1080p120
-   (249 Mpix/s) does not — near-identical pixel rates, opposite results. The only
-   4:2:2 holdout, 1080p120, is limited by its HFR record path (class `0x33`), not a
-   pixel-throughput limit.
+2. **There is no ~207 Mpix/s ceiling, and no holdout.** 4K 30p (248 Mpix/s) works,
+   and 1080p120 (249 Mpix/s) works too once its HFR record gets the full 5-field
+   treatment (descriptor + bitrate + CPB + the `create_ch` pipeline field, like
+   `hd100` on 100p). The 1-field descriptor flip was the only thing missing — not a
+   hardware limit. 1080p120 is a straight NTSC record (not S&Q).
 
 ## DaVinci Resolve
 

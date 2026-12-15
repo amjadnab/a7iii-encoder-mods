@@ -7,6 +7,7 @@ was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 ## [Unreleased]
 
 ### Added
+- **1080p120 4:2:2 10-bit cracked + every framerate now flash-permanent.** The last holdout falls: 1080p120 records real 10-bit 4:2:2 (C0007/C0008 = 119.88fps yuv422p10le 205M, clean) once its HFR record gets the full 5-field treatment (descriptor + bitrate 200M + 2 CPB + the create_ch pipeline field 0x63e38ae4), the same recipe hd100 uses on 100p. The create_ch field is the HFR/50-60p analogue of 4K's +0x48 geometry field. The earlier "120p = throughput wall" was a 1-field attempt. hd-422-120p-v2. Flash persistence extended to ALL framerates: flash-ntsc bakes NTSC 4K24/30p + HD24/30/60p, flash-120p bakes 1080p120 (both cold-boot verified, no RAM mod). The "50p flash gap" was a false alarm (flashread50/scan50ram proved the flash loads 50p into RAM at cold boot). Full permanent coverage: PAL 4K25/HD25/50/100p + NTSC 4K24/30/HD24/30/60/120p.
 - **Flash persistence (permanent mods).** `flash-bundle` / `flash-uhd422` bake record-table patches into `/system/av-cam.bin` so they survive battery pull — no re-apply. In-place rewrite of only the changed bytes (~80 for the full bundle) with a two-pass verify-then-write guard and read-back check; FAT structures untouched. Verified: after flashing + a battery pull with no RAM mod, the camera records 4K 25p and 1080 25p in real 10-bit 4:2:2 from flash. Recoverable via `flash-bundle-off` or the Sony `.dat` updater. **Writes camera firmware flash — brick risk; see README "Flash persistence".**
 
 ### Added

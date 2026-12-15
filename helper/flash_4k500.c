@@ -1,0 +1,76 @@
+/* flash_uhd422.c -- PERSISTENT flash patch: bump PAL 4K 25p bitrate 300M->500M (2 fields, over already-baked 422)
+ * into /system/av-cam.bin (fallback raw /dev/nflasha3 @0x14000). Survives battery pull.
+ * Two-pass + guard: verify ALL 2 fields == stock first; if any mismatch, write NOTHING.
+ * -DPUTBACK writes stock bytes back (recovery). 20 bytes touched, FAT untouched. */
+typedef unsigned char u8; typedef unsigned int u32;
+#define NR_read 3
+#define NR_write 4
+#define NR_open 5
+#define NR_close 6
+#define NR_lseek 19
+#define NR_fsync 118
+static inline long sc3(long n,long a,long b,long c){ register long r7 __asm__("r7")=n,r0 __asm__("r0")=a,r1 __asm__("r1")=b,r2 __asm__("r2")=c; __asm__ volatile("svc #0":"+r"(r0):"r"(r1),"r"(r2),"r"(r7):"memory"); return r0; }
+static int ofd=-1; static char ob[4096]; static u32 ol=0;
+static void fl(void){ if(ofd>=0&&ol){ sc3(NR_write,ofd,(long)ob,(long)ol); ol=0; } }
+static void pc(char c){ if(ol>=sizeof(ob)) fl(); ob[ol++]=c; }
+static void ps(const char*s){ while(*s) pc(*s++); }
+static void pd(u32 v){ char t[16]; int i=0; if(!v){pc('0');return;} while(v){t[i++]=(char)('0'+(v%10));v/=10;} while(i)pc(t[--i]); }
+static void px2(u8 v){ const char*h="0123456789abcdef"; pc(h[v>>4]); pc(h[v&15]); }
+
+#define BASE 0x635c6000u
+#define N 2
+static const u32 VA[N] ={0x63e3408cu,0x63e34094u};
+static const u8  LEN[N] ={4,4};
+static const u8  STK[N][6]={{0x0c,0x8e,0x47,0x00},{0x0c,0x8f,0x00,0x00}};
+static const u8  NEW[N][6]={{0x94,0x35,0x77,0x00},{0x68,0xee,0x00,0x00}};
+
+static int eqn(const u8*a,const u8*b,int n){ for(int i=0;i<n;i++) if(a[i]!=b[i]) return 0; return 1; }
+
+__attribute__((constructor,used)) static void mn(void){
+  const char*p2[2]={"/tmp_network/m3og_result.txt","m3og_result.txt"};
+  for(int i=0;i<2&&ofd<0;i++) ofd=(int)sc3(NR_open,(long)p2[i],1|64,0644);
+  if(ofd<0) return;
+#ifdef PUTBACK
+  const u8(*FROM)[6]=NEW; const u8(*TO)[6]=STK; ps("flash_4k500 PUTBACK (restore 300M) (restore stock)\n");
+#else
+  const u8(*FROM)[6]=STK; const u8(*TO)[6]=NEW; ps("flash_4k500 APPLY (bump 4K to 500M)\n");
+#endif
+  /* open flash file rw; fallback raw partition */
+  long part_base=0;
+  int fd=(int)sc3(NR_open,(long)"/system/av-cam.bin",2,0);  /* O_RDWR */
+  if(fd>=0){ ps("via /system/av-cam.bin\n"); }
+  else { fd=(int)sc3(NR_open,(long)"/dev/nflasha3",2,0); part_base=0x14000; ps("via /dev/nflasha3 @0x14000\n"); }
+  if(fd<0){ ps("open rw FAILED (no write path)\n"); goto end; }
+
+  /* PASS 1: verify every field reads FROM (expected source). Abort all if any mismatch. */
+  int ready=1;
+  for(int i=0;i<N;i++){
+    u8 cur[6]; long off=part_base+(long)(VA[i]-BASE);
+    sc3(NR_lseek,fd,off,0); long r=sc3(NR_read,fd,(long)cur,LEN[i]);
+    ps("  chk 0x"); pd(VA[i]); ps(" = "); for(int j=0;j<LEN[i];j++) px2(cur[j]);
+    if(r==LEN[i] && eqn(cur,FROM[i],LEN[i])) ps(" SRC\n");
+    else if(r==LEN[i] && eqn(cur,TO[i],LEN[i])){ ps(" ALREADY\n"); }
+    else { ps(" MISMATCH\n"); ready=0; }
+  }
+  if(!ready){ ps("ABORT: flash not in expected state, wrote NOTHING\n"); sc3(NR_close,fd,0,0); goto end; }
+
+  /* PASS 2: write TO. */
+  int ok=1;
+  for(int i=0;i<N;i++){
+    long off=part_base+(long)(VA[i]-BASE);
+    sc3(NR_lseek,fd,off,0); long w=sc3(NR_write,fd,(long)TO[i],LEN[i]);
+    if(w!=LEN[i]){ ps("  WRITE FAIL 0x"); pd(VA[i]); pc('\n'); ok=0; }
+  }
+  sc3(NR_fsync,fd,0,0);
+  /* read-back verify */
+  for(int i=0;i<N;i++){
+    u8 cur[6]; long off=part_base+(long)(VA[i]-BASE);
+    sc3(NR_lseek,fd,off,0); sc3(NR_read,fd,(long)cur,LEN[i]);
+    ps("  aft 0x"); pd(VA[i]); ps(" = "); for(int j=0;j<LEN[i];j++) px2(cur[j]);
+    if(eqn(cur,TO[i],LEN[i])) ps(" OK\n"); else { ps(" VERIFY-FAIL\n"); ok=0; }
+  }
+  sc3(NR_fsync,fd,0,0); sc3(NR_close,fd,0,0);
+  ps(ok?"FLASH DONE (reboot camera to load)\n":"FLASH PARTIAL -- re-run or restore stock\n");
+end:
+  fl(); sc3(NR_close,ofd,0,0);
+}

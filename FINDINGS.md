@@ -477,6 +477,30 @@ Open-gate is spread across **four** places, not just av-cam:
   walk) — needed for 3840x2560 (tests 26/27).
 
 As of v18 (run on one 25p PAL camera) the 3:2 picture showed but recording still
-aborted — because the `libmpr.so` size checks were not yet patched. **v19 adds them
-and has not been run on a camera.** So open-gate on the a7 III is an almost-solved
-WIP, not a hardware wall. Testing v19 is the open item.
+aborted — because the `libmpr.so` size checks were not yet patched. v19 adds them.
+
+### v19 tested on a 25p PAL a7 III (2026-12-16): applies cleanly, still does not record
+
+Ran the v19 kit on an ILCE-7M3, fw 4.04, PAL 25p. Every path **applies** — av-cam,
+camera-core, `libmpr.so` size table and `dmm.ko` frame table all reachable, each byte
+read back. **No test produced a file.** The remaining blocker is the sensor/camera-core
+readout, *upstream* of the `libmpr.so` record path the v19 fix targets:
+
+| Test | Target | Apply | Movie-entry picture | Record |
+|------|--------|-------|---------------------|--------|
+| 25 | full frame 3456x2304 | DONE (0x20c B) | 16:9, mildly damaged → **hang** | — (hung first) |
+| 23 | 1.185x crop 3456x2304 | DONE (0x2ed B) | **stripes**, 16:9 → **freeze** (USB died) | — |
+| 27 | full frame 3840x2560 | DONE (0x2be B); dmm.ko reachable | **live**, 16:9, stable ~15s | **Record won't start**, camera locks |
+
+Test 27 is the closest — the only path with a live, stable preview — but pressing
+Record changes nothing and the camera then locks (battery pull to recover). So the
+readout survives at 3840x2560, yet the record pipeline never engages. `dmm.ko` page
+walk matched expected; `libmpr.so` reported reachable on every apply; refresh-loop read
+STOCK after each putback (no residual state). Dump-before-record could not be captured
+on any test — with a test applied, switching to Movie left libusb seeing 0 Sony
+devices (USB did not re-enumerate on the modified movie path); only the stock baseline
+dumped cleanly. Tester package (report + captured dumps) sent to Arcane Lantern privately.
+
+So open-gate on the a7 III remains a WIP: the readout is solved, but recording still
+fails somewhere between the readout and `libmpr.so` on this body. Not a confirmed
+hardware wall, not yet a working mod.

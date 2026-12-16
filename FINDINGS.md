@@ -381,3 +381,46 @@ cheap.
 I-frame spacing it sustains — 50p N=2 (every other frame I), 100p N=3 (every
 third). Both camera-verified. Full all-I HFR stays a hardware wall, same class as
 4K 50p; the `hfr_alli` scan addresses and helper are kept for reference.
+
+## Negative result 5 — in-camera movie NR is dispatch-locked (sharpening is menu-owned)
+
+Goal: reach the baked-in movie **noise reduction** that smears fine detail in
+S-Log3 (no menu control in movie mode), to recover cleaner cine footage.
+
+**Sharpening is already menu-controlled — not worth patching.** Matched 3 s
+frames at Picture-Profile **Detail −7 vs +7** (1080p25 4:2:2, same subject):
+acutance (Laplacian variance) 22.2 → 100.2 (4.5×), edge-halo p99.5 16 → 36. The
+menu Detail slider owns edge-enhancement across a wide range; **Detail −7 is the
+cine setting** and pushing below it is marginal. The reachable half of
+image-params is already solved in the menu.
+
+**The NR engine exists and is a separate movie engine — but it is dispatch-locked.**
+`av-cam.bin` strings expose a dedicated **NrEe** (Noise-Reduction + Edge-Enhance)
+processor with its own **STILL/MOVIE** switch and a loadable coefficient table:
+
+```
+[ADF]ProcMsgSetZoomNrEeProc::SetConfig:NOISE TABLE ADR %x SIZE %x
+No Read. cause:ready to change NR STL/MOV engine.
+filter mode:0x%02x, filter[x,y], chromaFilter[x,y]   (+ coring threshold)
+```
+
+So the lever exists in principle (flatten the NOISE TABLE → kill NR). But the
+NrEe config is driven by `ProcMsg…SetConfig` — the **same function-pointer /
+message-dispatch architecture** that put the 4K-50p VTS write out of reach. The
+log/config strings have **no literal-pool pointer and no movw/movt reference** in
+the main code region: the NrEe code is a separate sub-core addressed PIC-style
+(base register + offset), so static tracing cannot reach the config site and
+attach-after-boot hooking cannot intercept the dispatch.
+
+**Live-diff came back negative (the cheap shot).** Scanning the mapped
+sensor-config objects at **ISO 800 vs 25600** (NR scales with ISO) changed only
+three fields — all **analog-gain / sensor-config**, upstream of the digital NrEe:
+`0x640e09bc` 21→26 (gain index), `0x640e09c0` 1→0 (a gain-range flag),
+`0x64339f5c` 48911→51829 (sensor value-store gain). No digital-NR strength field
+is in the regions we can address. The NrEe config object is unmapped, and
+reaching it is a VTS-class problem, not a record-map one.
+
+**Closed.** Movie NR stays out of reach with the RAM/jiritsu toolchain; menu
+Detail −7 is the recommended low-sharpening cine setting. The NrEe strings and
+the ISO-diff addresses are recorded here for anyone who later cracks the
+sub-core dispatch.

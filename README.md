@@ -3,11 +3,13 @@
 [![build helpers](https://github.com/amjadnab/a7iii-encoder-mods/actions/workflows/build.yml/badge.svg)](https://github.com/amjadnab/a7iii-encoder-mods/actions/workflows/build.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3--only-blue.svg)](LICENSE)
 ![Firmware 4.04](https://img.shields.io/badge/firmware-4.04-informational)
-![RAM-only](https://img.shields.io/badge/RAM--only-reverts%20on%20battery%20pull-success)
+![apply RAM or flash](https://img.shields.io/badge/apply-RAM%20(revertible)%20or%20flash%20(permanent)-success)
 
-RAM-only video-encoder upgrades for the Sony a7 III: higher bitrate, 4:2:2 at
-higher rates, and short-GOP, applied over USB in service mode. **Nothing is
-written to flash. Every change reverts when you pull the battery.**
+Video-encoder upgrades for the Sony a7 III: higher bitrate, 4:2:2 at higher
+rates, and short-GOP, applied over USB in service mode. Apply them two ways:
+**RAM-only** (default — reverts on a battery pull) or **flashed to av-cam**
+(permanent — survives a battery pull; see [Flash persistence](#flash-persistence) below).
+4:2:2 10-bit is confirmed on every framerate (4K 24/25/30p, HD 24/25/30/50/60/120p).
 
 See [CHANGELOG.md](CHANGELOG.md) for what's shipped.
 
@@ -22,10 +24,11 @@ See [CHANGELOG.md](CHANGELOG.md) for what's shipped.
 
 ## ⚠️ Risk
 
-Patching a running camera's memory is at your own risk. These mods are RAM-only
-and a 10-second battery pull reverts everything — but a bad patch can hang the
-camera until you pull the battery, and no one but you is responsible for your
-hardware. Only ever apply from a stock camera. Verified on one body (fw 4.04,
+Patching a running camera's memory is at your own risk. Applied RAM-only (the
+default), a 10-second battery pull reverts everything — but a bad patch can hang
+the camera until you pull the battery, and no one but you is responsible for your
+hardware. Flashing to av-cam (opt-in) is permanent and carries real brick risk —
+see [Flash persistence](#flash-persistence) below. Only ever apply from a stock camera. Verified on one body (fw 4.04,
 PAL 25p). Other bodies/firmware are untested — **the byte offsets are specific
 to firmware 4.04 and must not be used on any other version.**
 
@@ -179,7 +182,9 @@ Every push builds all helpers in CI ([`build.yml`](.github/workflows/build.yml))
 a7III-Cine.applescript`). 4K 4:2:2 bitrate variants: `uhd-422-200m` (efficient,
 167M), `uhd-422` (249M), `uhd-422-400m` (326M).
 
-## Flash persistence (permanent — ⚠️ higher risk)
+## Flash persistence
+
+**Permanent — ⚠️ higher risk (writes camera firmware flash).**
 
 Every mod above is RAM-only and reverts on battery pull. To make a mod **permanent**
 (survive power cycles, no re-apply), you can bake it into the camera's `av-cam`

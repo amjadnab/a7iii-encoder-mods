@@ -184,7 +184,14 @@ Every push builds all helpers in CI ([`build.yml`](.github/workflows/build.yml))
 
 `app/` is a dependency-free native macOS app — a clean Apple-style window with the
 four actions (Apply all · Make permanent · Revert RAM · Revert flash) and the
-claim-race streamed **live inside the app** (no Terminal window). Build it:
+claim-race streamed **live inside the app** (no Terminal window).
+
+**Prebuilt (Apple Silicon):** grab `a7-III-Cine-v0.4.0-macos-arm64.zip` from the
+[latest release](https://github.com/amjadnab/a7iii-encoder-mods/releases/latest),
+unzip, move to `/Applications`. It expects `run.sh` at `~/a7iii-encoder-mods/run.sh`.
+Ad-hoc signed → first launch: right-click → Open (or `xattr -cr "a7 III Cine.app"`).
+
+**Build your own** (points it at any `run.sh`):
 
 ```sh
 sh app/build.sh "$HOME/a7iii-encoder-mods/run.sh"   # point it at your clone's run.sh

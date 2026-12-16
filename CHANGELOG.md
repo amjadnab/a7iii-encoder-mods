@@ -6,6 +6,8 @@ was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-16
+
 ### Added
 - **Open-gate (3:2 full-sensor video): Arcane Lantern kit 2 v19 tested on a 25p PAL a7 III — applies cleanly, still does not record.** All paths apply (av-cam, camera-core, `libmpr.so` size table, `dmm.ko` frame table; bytes read back), but no PAL test produced a file. Test 27 (full 3840x2560) is closest — live stable preview — yet Record won't engage and the camera locks; tests 25/23 hang/freeze at the readout. Blocker is upstream of the `libmpr.so` fix v19 targets. Full matrix + per-path detail in FINDINGS.md (Negative result 6 → v19 tester section). Not a confirmed hardware wall, not yet a working mod.
 - **Sustained-record validation: no framerate corrupts files.** Pure-flash (no RAM mod) ~30s dense-detail decode checks pass `ffmpeg -v error` with 0 errors on the three highest-rate / HFR worst cases: 4K 25p 300M (31s), 1080p100 299M (3168 frames / 31.68s), 1080p120 201M (3780 frames / 31.5s), all `yuv422p10le`. Every framerate was already short-clip decode-clean; HD 24-60p run lower data rates than these, so they are covered. The only corruption seen was 4K-specific (500M buffer overrun — reverted to 300M; extreme fine-repetitive detail at all-intra — fixed by the Long-GOP default). The permanent flash set ships clean across the board. Note: in-camera playback of 10-bit 4:2:2 stutters (LCD decode limit) but files are intact — not corruption.
@@ -86,6 +88,8 @@ First public release.
 ### Credits
 Based on [Arcane Lantern](https://github.com/ArcaneLantern)'s a7 III open-gate test kit (jiritsu method, m3og framework, `hdcomp0`/`hd120` components). Uses [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) by ma1co.
 
+[0.4.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.4.0
+[0.3.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.3.0
 [0.2.1]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.2.1
 [0.2.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.2.0
 [0.1.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.1.0

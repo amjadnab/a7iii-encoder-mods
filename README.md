@@ -177,10 +177,24 @@ Every push builds all helpers in CI ([`build.yml`](.github/workflows/build.yml))
 `sudo ./run.sh all` applies a PAL-coherent cinema set in one claim: 4K 4:2:2
 10-bit (25p, **Long-GOP** — the stable path, not all-intra), HD 4:2:2 10-bit
 (25p), HD 194M (24–60p), 100p 300M and short GOP. `all-off` reverts them.
-`a7III-Cine.applescript` wraps this in a double-clickable macOS app (edit the
-`runsh` path to your clone, then `osacompile -o "a7 III Cine.app"
-a7III-Cine.applescript`). 4K 4:2:2 bitrate variants: `uhd-422-200m` (efficient,
-167M), `uhd-422` (249M), `uhd-422-400m` (326M).
+4K 4:2:2 bitrate variants: `uhd-422-200m` (efficient, 167M), `uhd-422` (249M),
+`uhd-422-400m` (326M).
+
+### Desktop app (native SwiftUI)
+
+`app/` is a dependency-free native macOS app — a clean Apple-style window with the
+four actions (Apply all · Make permanent · Revert RAM · Revert flash) and the
+claim-race streamed **live inside the app** (no Terminal window). Build it:
+
+```sh
+sh app/build.sh "$HOME/a7iii-encoder-mods/run.sh"   # point it at your clone's run.sh
+```
+
+That compiles `a7 III Cine.app` with `swiftc` (Xcode Command Line Tools; macOS 14+)
+and drops it next to the script — move it to `/Applications` or the Desktop. The app
+calls `sudo run.sh <cmd>`, so install the NOPASSWD rule (`/etc/sudoers.d/a7iii-race`
+matching your exact `run.sh` path) or it will prompt for a password it can't show.
+The older `a7III-Cine.applescript` (opens a Terminal) stays as a fallback.
 
 ## Flash persistence
 

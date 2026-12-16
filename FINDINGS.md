@@ -455,3 +455,28 @@ plus its record**, which is the sensor-readout layer behind the function-pointer
 dispatch. Same class as 4K 50p (negative result 3) and movie NR (negative result
 5): out of reach with the RAM/jiritsu toolchain. Consistent with a7 III open-gate
 not shipping publicly while the a7C II and a7 IV (different readout paths) do.
+
+
+### Correction (2026-12-16): open-gate is NOT readout-locked — Arcane Lantern cracked the readout
+
+The "readout wall" call above is **wrong for open-gate** and is left only to show the
+dead end the av-cam-only scan reached. Arcane Lantern's a7 III open-gate test kit
+(kit 2, v17-v19) gets a **live full-frame 3:2 picture on the LCD** — the sensor
+readout window, camera-core composite and per-frame encoder size are all solved.
+Open-gate is spread across **four** places, not just av-cam:
+
+- **av-cam** — the encoder's channel/AVC record size (our wheelhouse; ~100 bytes).
+- **camera core** — a register-level composite of the crop mode (front end, timing,
+  post-scaler lines per strip).
+- **`libmpr.so`** (recorder library, mapped in the helper's own process, patched via
+  `mprotect` — RAM only) — this is the real last blocker: an **18-row XAVC size
+  table** (width/height/flag/id, looked up before a file is created) plus a second
+  width compare `cmp.w r2,#0xf00` at `0x7bbf12`. Stock refuses any non-4K size, so
+  record aborts with "Recovering data" before a file exists. v19 patches both.
+- **`dmm.ko`** (kernel memory-manager frame table, via a read-only `/dev/mem` page
+  walk) — needed for 3840x2560 (tests 26/27).
+
+As of v18 (run on one 25p PAL camera) the 3:2 picture showed but recording still
+aborted — because the `libmpr.so` size checks were not yet patched. **v19 adds them
+and has not been run on a camera.** So open-gate on the a7 III is an almost-solved
+WIP, not a hardware wall. Testing v19 is the open item.

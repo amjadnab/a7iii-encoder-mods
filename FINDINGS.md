@@ -424,3 +424,34 @@ reaching it is a VTS-class problem, not a record-map one.
 Detail −7 is the recommended low-sharpening cine setting. The NrEe strings and
 the ISO-diff addresses are recorded here for anyone who later cracks the
 sub-core dispatch.
+
+## Audio — already uncompressed (no upgrade needed)
+
+Stock a7 III XAVC S audio is already **LPCM 16-bit 48 kHz 2-ch** (`pcm_s16be`,
+1536 kbps) — not AAC. There is nothing to "upgrade" to internally. The firmware
+carries 4-ch / 6-ch sample paths (`GetFrameSampleNum4ch/6ch`) and an LPCM index
+calculator (`CalcLpcmIdxNo`), but 4/6-ch needs the XLR-K-series hardware unit and
+24-bit/96 kHz are not in the ADC path. Audio codec selection is also behind the
+`ProcAudioInfoEntryCreater` / `AipCmdCb` dispatch (no byte in the video record
+struct). No reachable lever, and none needed.
+
+## Negative result 6 — open-gate (3:2 full-height video) has no record, readout-locked
+
+Goal: full-sensor **3:2 open-gate** video (more vertical resolution for reframing),
+as shipped on the a7C II / a7 IV hacks.
+
+**No 3:2 video record exists in the table.** A full scan of the record region
+returns only 16:9 entries — `1920x1080`, `1280x720`, `3840x2160`. A full-image
+scan finds 53 distinct 3:2 dimension pairs (incl. `6000x4000` full sensor and
+`3840x2560`), but these are **still-capture / sensor-geometry / scaler
+constants**, not video records: the one in record-table range (`3840x2560`
+@ `0x63e31848`) is surrounded by `0x33` scaler-ratio bytes and lacks the
+`… 01 00 05 07` record-descriptor tail that every real video record carries
+(cf. the 3840x2160 record at `0x63e33e78`).
+
+So open-gate is not a disabled record we can flip (the way 4:2:2 / higher
+framerates were) — it would require **fabricating a new 3:2 sensor-readout window
+plus its record**, which is the sensor-readout layer behind the function-pointer
+dispatch. Same class as 4K 50p (negative result 3) and movie NR (negative result
+5): out of reach with the RAM/jiritsu toolchain. Consistent with a7 III open-gate
+not shipping publicly while the a7C II and a7 IV (different readout paths) do.

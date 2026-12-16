@@ -164,7 +164,7 @@ struct Header: View {
             }
             Spacer()
         }
-        .padding(.horizontal, 20).padding(.vertical, 16)
+        .padding(.horizontal, 20).padding(.top, 30).padding(.bottom, 14)
     }
 }
 
@@ -236,7 +236,17 @@ struct ActionCard: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HoverCardStyle())
+    }
+}
+
+// Press/hover feedback without @State (button style gets isPressed for free).
+struct HoverCardStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
+            .opacity(configuration.isPressed ? 0.9 : 1.0)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -332,6 +342,7 @@ struct A7Cine: App {
         WindowGroup("a7 III Cine") {
             RootView()
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultSize(width: 560, height: 640)
     }

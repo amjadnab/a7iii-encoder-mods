@@ -6,6 +6,17 @@ was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 
 ## [Unreleased]
 
+### Fixed (documentation correction)
+- **4K 4:2:2 10-bit was wrongly listed as working — it is BROKEN.** Frame inspection
+  (17 Dec) shows modded 4K 4:2:2 is corrupt (magenta chroma + row tearing, worsening
+  through the clip) on every bitrate and card. Prior "clean" claims relied on `ffmpeg`
+  decode-error count, which reads 0 even on visibly corrupt footage — the 4K clips were
+  never frame-checked until now. **HD 4:2:2 (all PAL rates) is frame-verified clean** and
+  unaffected — the fault is specific to the 4K record. README/CHANGELOG corrected; added
+  a "4K 4:2:2 status" section. 4K 4:2:2 needs more RE (there's a way, not found yet). For
+  4K now: stock or 8-bit 4:2:0 bitrate mods. Reliable flash config: `flash-bundle` +
+  `restore4k` = HD 4:2:2 + 4K stock.
+
 ## [0.4.0] — 2026-12-16
 
 ### Added

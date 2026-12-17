@@ -92,6 +92,7 @@ case "$1" in
   all-off) run_race "$H/libJit_uhd_422_putback.so" "$H/libJit_hd_gop6_putback.so" "$H/libJit_hd_br194_putback.so" "$H/libJit_hd50_putback.so" "$H/libJit_hd100_300m_putback.so" "$H/libJit_hd_422_pal_putback.so" ;;
   # --- PERSISTENT flash (survives battery pull). BRICK RISK. See README "Flash". ---
   flash-uhd422)     run_race "$H/libJit_flash_uhd422_apply.so" ;;
+  restore4k)          run_race "$H/libJit_flash_restore4k.so" ;;
   flash-uhd422-off) run_race "$H/libJit_flash_uhd422_putback.so" ;;
   flash-bundle)     run_race "$H/libJit_flash_bundle_apply.so" ;;
   hd-422-120p-v2)     run_race "$H/libJit_hd_422_120p_v2_apply.so" ;;

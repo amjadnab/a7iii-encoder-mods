@@ -9,7 +9,13 @@ Video-encoder upgrades for the Sony a7 III: higher bitrate, 4:2:2 at higher
 rates, and short-GOP, applied over USB in service mode. Apply them two ways:
 **RAM-only** (default — reverts on a battery pull) or **flashed to av-cam**
 (permanent — survives a battery pull; see [Flash persistence](#flash-persistence) below).
-4:2:2 10-bit is confirmed on every framerate (4K 24/25/30p, HD 24/25/30/50/60/120p).
+4:2:2 10-bit is **frame-verified clean on HD** (1080 24/25/30/50/60/100/120p). **4K
+4:2:2 is NOT working** — it produces corrupt frames (magenta-chroma + row-tear,
+worsening through the clip) on every bitrate and card tested. Earlier "clean"
+claims were a validation error: `ffmpeg` decode-error count reads 0 even on
+visually corrupt footage, so 4K 4:2:2 was never actually frame-checked until it
+was — and it fails. 4K 4:2:2 needs more work (see [4K 4:2:2 status](#4k-422-status)).
+For 4K, use the 8-bit 4:2:0 bitrate mods (those are fine) or shoot stock.
 
 See [CHANGELOG.md](CHANGELOG.md) for what's shipped.
 
@@ -38,7 +44,7 @@ to firmware 4.04 and must not be used on any other version.**
 
 | Mod | command | effect | verified |
 |---|---|---|---|
-| **4K 4:2:2 10-bit** | `uhd-422` | 4K **real 10-bit 4:2:2** internal (`yuv422p10le`) — a mode the menu never exposes. 25p (PAL); 24p via `uhd-422-ntsc` (needs NTSC mode). 30p is over the encoder rate, so 24/25p only | ✅ C0120 25p 248M, C0002 24p 290M, clean decode |
+| **4K 4:2:2 10-bit** | `uhd-422` | ⚠️ **BROKEN — do not use.** Writes a `yuv422p10le` 4K stream but the frames are corrupt (magenta-chroma + row-tear, worsens through clip) on every bitrate (125/250/300M) and card. The earlier ✅ was decode-error-only (reads 0 on garbage); frame inspection fails. Needs more RE — see [4K 4:2:2 status](#4k-422-status) | ❌ corrupt frames (C0006/09/10/11, 17 Dec, frame-checked) |
 | **HD 4:2:2 10-bit (25p)** | `hd-422-pal` | 1080p **real 10-bit 4:2:2** at **25p (PAL)** — descriptor-only on the real 25p record (fps `0x12c0`), stock ~50M VBR. Clean with S-Log3 | ✅ C0006 25p 55M `yuv422p10le`, 168 frames clean |
 | **HD 4:2:2 10-bit (30p)** | `hd-422-30p` | 1080p **real 10-bit 4:2:2** at 30p (needs NTSC mode), descriptor-only | ✅ C0001 29.97p 51M `yuv422p10le`, 168 frames clean |
 | **HD 4:2:2 10-bit (50p)** | `hd-422-50p` | 1080p **real 10-bit 4:2:2** at **50p (PAL)**, descriptor-only (class `0x2a`) | ✅ C0002 50p 58M `yuv422p10le`, 288 frames clean |
@@ -174,11 +180,27 @@ Every push builds all helpers in CI ([`build.yml`](.github/workflows/build.yml))
 
 ### One-click bundle (PAL)
 
-`sudo ./run.sh all` applies a PAL-coherent cinema set in one claim: 4K 4:2:2
-10-bit (25p, **Long-GOP** — the stable path, not all-intra), HD 4:2:2 10-bit
-(25p), HD 194M (24–60p), 100p 300M and short GOP. `all-off` reverts them.
-4K 4:2:2 bitrate variants: `uhd-422-200m` (efficient, 167M), `uhd-422` (249M),
-`uhd-422-400m` (326M).
+`sudo ./run.sh all` applies a PAL-coherent cinema set in one claim. **Note: the
+4K 4:2:2 part of this bundle is currently broken (corrupt frames — see
+[4K 4:2:2 status](#4k-422-status)); shoot 4K stock or 8-bit-4:2:0 bitrate mods
+until it's fixed.** The HD 4:2:2 10-bit (25p), HD 194M (24–60p), 100p 300M and
+short-GOP parts are frame-verified clean. `all-off` reverts them.
+4K 4:2:2 bitrate variants (`uhd-422-200m`, `uhd-422`, `uhd-422-400m`) inherit the
+same 4K 4:2:2 corruption — do not rely on them yet.
+
+### 4K 4:2:2 status
+
+4K 4:2:2 10-bit does **not** work yet. The record writes a `yuv422p10le` 3840×2160
+stream, but every frame is corrupt (magenta chroma blocks + horizontal row tearing,
+worsening through the clip) — reproduced on multiple bitrates (125/250/300M), both
+Long-GOP and all-intra, a slow card and a fast card, and across cold boots.
+
+**HD 4:2:2 uses the same `hdcomp0` descriptor transform and is clean**, so the fault
+is specific to the 4K record — most likely a 4K-only field (the `0x63e340bc`-class
+geometry/mode field is coupled to the codec path; forcing its stock value reverts
+the whole 4K record to 8-bit 4:2:0). It needs more reverse engineering to find the
+correct 4K 4:2:2 field set. **There's a way — just not found yet.** Contributions
+welcome. Until then: 4K = stock or 8-bit 4:2:0 bitrate mods; HD = full 4:2:2.
 
 ### Desktop app (native SwiftUI)
 
@@ -212,9 +234,13 @@ Every mod above is RAM-only and reverts on battery pull. To make a mod **permane
 firmware partition:
 
 ```sh
-sudo ./run.sh flash-bundle     # bake the whole PAL set into /system/av-cam.bin
-sudo ./run.sh flash-uhd422     # or just 4K 4:2:2 25p
+sudo ./run.sh flash-bundle     # bake the PAL set into /system/av-cam.bin (HD 4:2:2 works; 4K 4:2:2 part is broken — see 4K 4:2:2 status)
+sudo ./run.sh flash-uhd422     # 4K 4:2:2 25p — ⚠️ BROKEN, produces corrupt frames, don't flash this
+sudo ./run.sh restore4k        # force the 4K record back to stock (clean 4:2:0) in flash
 ```
+
+> **Reliable flash config today:** HD 4:2:2 10-bit (all PAL rates) + 4K stock. Run
+> `flash-bundle` then `restore4k` to leave 4K as clean stock while keeping HD 4:2:2.
 
 Then **power-cycle** the camera; the patched firmware loads at boot and the mod is
 live with nothing applied.
@@ -235,10 +261,15 @@ untouched (same size, same offsets).
     rewrites the partition.
 - After flashing, **a battery pull no longer reverts** — use the `-off` command or a
   Sony update.
-- Verify the RAM version of a mod records cleanly **before** you flash it.
+- Verify the RAM version of a mod records cleanly **before** you flash it — and
+  **check actual frames**, not just `ffmpeg` decode-error count (it reads 0 on
+  visibly corrupt footage; that blind spot is exactly how the broken 4K 4:2:2 was
+  mistaken for working). Extract frames and look.
 
-Verified: after `flash-bundle` + battery pull + no RAM mod, the camera records 4K 25p
-and 1080 25p in real 10-bit 4:2:2 (clean decode) straight from flash.
+Verified (frame-checked, 17 Dec): after `flash-bundle` + `restore4k` + cold boot, the
+camera records **1080 25/50/100p in real 10-bit 4:2:2 (clean)** and **4K 25p in stock
+8-bit 4:2:0 (clean)** straight from flash. 4K 4:2:2 from flash is corrupt — see
+[4K 4:2:2 status](#4k-422-status).
 
 ## How it works
 

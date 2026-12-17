@@ -196,11 +196,24 @@ worsening through the clip) — reproduced on multiple bitrates (125/250/300M), 
 Long-GOP and all-intra, a slow card and a fast card, and across cold boots.
 
 **HD 4:2:2 uses the same `hdcomp0` descriptor transform and is clean**, so the fault
-is specific to the 4K record — most likely a 4K-only field (the `0x63e340bc`-class
-geometry/mode field is coupled to the codec path; forcing its stock value reverts
-the whole 4K record to 8-bit 4:2:0). It needs more reverse engineering to find the
-correct 4K 4:2:2 field set. **There's a way — just not found yet.** Contributions
-welcome. Until then: 4K = stock or 8-bit 4:2:0 bitrate mods; HD = full 4:2:2.
+is specific to the 4K record.
+
+**Progress (17 Dec) — root bug found, half-fixed:** diffing the descriptor transforms,
+every working record sets descriptor **byte 4 = stock − 1** (HD `05→04`, HD120 `01→00`).
+The 4K transform instead **zeros** it (`05→00`) on both 4K descriptors — a copy error.
+Fixing byte 4 to `04` (`uhd-422-fix` / `force-fix`, descriptor becomes `7a 33 02 01 04 06`)
+**fixes the luma and the left half of the frame** — structure is correct across the
+whole image and the left 1920px is fully clean. What remains is a **chroma-width fault
+on the right half** (x ≥ 1920 reads magenta): the chroma plane is valid only for the
+left 1920 columns of the 3840-wide image. This is a separate field — **not** the
+`0x63e340bc` geometry/mode field (swept `80073804` / `80077008` / `000f3804`, no effect
+on the split) and not in the 7 record fields patched today. Next lead: find the chroma
+horizontal width / subsampling-stride register that caps 4K chroma at 1920 (it may sit
+behind the same param-sequencer dispatch wall as color/VTS). Byte-4 fix lives in
+`helper/uhd_422_fix.c`.
+
+**There's a way — the root is byte 4, the chroma-width field is the last piece.**
+Contributions welcome. Until then: 4K = stock or 8-bit 4:2:0 bitrate mods; HD = full 4:2:2.
 
 ### Desktop app (native SwiftUI)
 

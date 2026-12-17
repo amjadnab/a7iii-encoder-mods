@@ -4,7 +4,7 @@
 import SwiftUI
 
 // Path to run.sh — rewritten at build time by build.sh if needed.
-let RUN_SH = "REPLACED_AT_BUILD_BY_build.sh"
+let RUN_SH = "/Users/amjad/sony-a7iii/re/run.sh"
 
 // MARK: - Model
 
@@ -22,13 +22,13 @@ struct Mode: Identifiable {
 }
 
 let MODES: [Mode] = [
-    Mode(kind: .apply, cmd: "all", icon: "camera.aperture",
-         title: "Apply all mods",
-         subtitle: "4K + HD 4:2:2 10-bit, 100p/120p, short-GOP · RAM only",
+    Mode(kind: .apply, cmd: "trip", icon: "camera.aperture",
+         title: "Apply mods",
+         subtitle: "HD 4:2:2 10-bit (25/50/100p) + 4K stock, short-GOP · RAM only",
          tint: .blue, destructive: false),
-    Mode(kind: .flash, cmd: "flash-all", icon: "internaldrive",
+    Mode(kind: .flash, cmd: "flash-trip", icon: "internaldrive",
          title: "Make permanent",
-         subtitle: "Flash every framerate · survives battery pull",
+         subtitle: "Flash HD 4:2:2 + 4K stock · survives battery pull",
          tint: .indigo, destructive: false),
     Mode(kind: .revertRAM, cmd: "all-off", icon: "arrow.uturn.backward",
          title: "Revert RAM mods",

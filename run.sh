@@ -88,6 +88,8 @@ case "$1" in
   # One-click PAL bundle: 4K 4:2:2 10-bit (25p, Long-GOP) + HD 4:2:2 10-bit (25p)
   # + HD 194M (24-60p) + 100p 300M + short GOP. Long-GOP uhd_422 (not all-intra)
   # for stability — see FINDINGS "4K 4:2:2 encoder stability".
+  trip)    run_race "$H/libJit_hd_422_pal_apply.so" "$H/libJit_hd50_apply.so" "$H/libJit_hd100_300m_apply.so" "$H/libJit_hd_br194_apply.so" "$H/libJit_hd_gop6_apply.so" ;;
+  flash-trip) run_race "$H/libJit_flash_bundle_apply.so" "$H/libJit_flash_restore4k.so" ;;
   all)     run_race "$H/libJit_hd_422_pal_apply.so" "$H/libJit_hd50_apply.so" "$H/libJit_hd_br194_apply.so" "$H/libJit_hd_gop6_apply.so" "$H/libJit_hd100_300m_apply.so" "$H/libJit_uhd_422_apply.so" ;;
   all-off) run_race "$H/libJit_uhd_422_putback.so" "$H/libJit_hd_gop6_putback.so" "$H/libJit_hd_br194_putback.so" "$H/libJit_hd50_putback.so" "$H/libJit_hd100_300m_putback.so" "$H/libJit_hd_422_pal_putback.so" ;;
   # --- PERSISTENT flash (survives battery pull). BRICK RISK. See README "Flash". ---

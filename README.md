@@ -206,14 +206,27 @@ Fixing byte 4 to `04` (`uhd-422-fix` / `force-fix`, descriptor becomes `7a 33 02
 whole image and the left 1920px is fully clean. What remains is a **chroma-width fault
 on the right half** (x ≥ 1920 reads magenta): the chroma plane is valid only for the
 left 1920 columns of the 3840-wide image. This is a separate field — **not** the
-`0x63e340bc` geometry/mode field (swept `80073804` / `80077008` / `000f3804`, no effect
-on the split) and not in the 7 record fields patched today. Next lead: find the chroma
-horizontal width / subsampling-stride register that caps 4K chroma at 1920 (it may sit
-behind the same param-sequencer dispatch wall as color/VTS). Byte-4 fix lives in
-`helper/uhd_422_fix.c`.
+`0x63e340bc` geometry/mode field (swept `80073804` / `80077008` / `000f3804` /
+`000f7008` — the stock value forces 8-bit 4:2:0, the others leave the split unchanged)
+and not in the 7 record fields patched today. The split is at exactly x=1920 and the
+right-half chroma is **noise that tracks the luma texture** — i.e. chroma for x≥1920 is
+being read from the wrong memory (luma bytes interpreted as chroma), which points to a
+wrong **chroma-plane base/stride in the imaging-pipe DMA**, not a format field in the
+encoder record.
 
-**There's a way — the root is byte 4, the chroma-width field is the last piece.**
-Contributions welcome. Until then: 4K = stock or 8-bit 4:2:0 bitrate mods; HD = full 4:2:2.
+Ruled out along the way: the geometry field (above); and the "two 1920-wide slices"
+theory — the class-0x33 records come in byte-identical pairs (`0x63e34079` / `0x63e340dd`),
+but applying the full byte-4 fix to both of a pair changed nothing. Every reachable
+encoder-record field has been patched; the chroma stride is not among them. It almost
+certainly lives behind the same param-sequencer / imaging-pipe **dispatch wall** as the
+color matrix and sensor-readout timing (VTS, 4K50) — registers that are idle during the
+USB mass-storage claim window, so the claim-race toolchain can't reach them.
+
+**Status: root cause (byte 4) found and fixed; the remaining chroma-stride field is
+dispatch-walled and not reachable with the claim-race method.** Fixing it likely needs a
+different foothold (a persistent on-camera agent, or JTAG). Byte-4 fix lives in
+`helper/uhd_422_fix.c`. Contributions welcome. Until then: 4K = stock or 8-bit 4:2:0
+bitrate mods; HD = full 4:2:2.
 
 ### Desktop app (native SwiftUI)
 

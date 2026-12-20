@@ -10,7 +10,7 @@ BIN="$APP/Contents/MacOS/a7IIICine"
 # point the app at this clone's run.sh
 SRC="$HERE/Sources/main.swift"
 TMP="$(mktemp -d)"
-sed "s#^let RUN_SH = .*#let RUN_SH = \"$RUN_SH\"#" "$SRC" > "$TMP/main.swift"
+sed "s#^let RUN_SH_BUILTIN = .*#let RUN_SH_BUILTIN = \"$RUN_SH\"#" "$SRC" > "$TMP/main.swift"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

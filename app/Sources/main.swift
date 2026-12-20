@@ -2,9 +2,35 @@
 // Runs re/run.sh via sudo (NOPASSWD rule /etc/sudoers.d/a7iii-race) and streams
 // the claim-race live, in-app. No Terminal. RAM mods revert on battery pull.
 import SwiftUI
+import AppKit
 
-// Path to run.sh — rewritten at build time by build.sh if needed.
-let RUN_SH = "/Users/amjad/sony-a7iii/re/run.sh"
+// Build-time default (build.sh may rewrite this line). Resolved/overridden at runtime
+// so the prebuilt app works on any Mac, not just the machine it was compiled on.
+let RUN_SH_BUILTIN = "/Users/amjad/sony-a7iii/re/run.sh"
+
+enum RunSh {
+    static let key = "runShPath"
+    // First existing run.sh: saved choice, build-time path, then common clone locations.
+    static func resolve() -> String? {
+        let fm = FileManager.default
+        if let saved = UserDefaults.standard.string(forKey: key), fm.isExecutableFile(atPath: saved) { return saved }
+        let home = fm.homeDirectoryForCurrentUser.path
+        for c in [RUN_SH_BUILTIN, "\(home)/a7iii-encoder-mods/run.sh", "\(home)/sony-a7iii/re/run.sh"]
+        where fm.isExecutableFile(atPath: c) { return c }
+        return nil
+    }
+    // Ask the user to point at their clone's run.sh; persist the choice.
+    @MainActor static func choose() -> String? {
+        let panel = NSOpenPanel()
+        panel.title = "Select run.sh from your a7iii-encoder-mods clone"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        UserDefaults.standard.set(url.path, forKey: key)
+        return url.path
+    }
+}
 
 // MARK: - Model
 
@@ -58,13 +84,19 @@ final class Runner: ObservableObject {
 
     func run(_ mode: Mode) {
         guard state != .running else { return }
+        guard let runsh = RunSh.resolve() ?? RunSh.choose() else {
+            activeMode = mode
+            log = "run.sh not found. Place your a7iii-encoder-mods clone at ~/a7iii-encoder-mods, or pick run.sh when prompted.\n"
+            state = .failure("run.sh not found")
+            return
+        }
         activeMode = mode
         log = ""
         state = .running
 
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "sudo \(shellQuote(RUN_SH)) \(mode.cmd) 2>&1"]
+        p.arguments = ["-c", "sudo \(shellQuote(runsh)) \(mode.cmd) 2>&1"]
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = pipe

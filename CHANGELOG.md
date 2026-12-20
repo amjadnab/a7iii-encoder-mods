@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com). Every mod listed under **Added**
 was verified on camera (ILCE-7M3, firmware 4.04) before shipping.
 
+## [0.4.1] — 2026-12-20
+
+### Fixed
+- **Desktop app now runs on any Mac, not just the build machine (issue #2).** v0.4.0
+  baked an absolute `run.sh` path at compile time, so the prebuilt app pointed at a
+  dead path on anyone else's machine. The app now resolves `run.sh` at runtime —
+  saved choice → `~/a7iii-encoder-mods/run.sh` → `~/sony-a7iii/re/run.sh` → a one-time
+  file picker (remembered) — and the shipped binary no longer embeds a home path.
+- **README `hdcomp0` prerequisite was wrong and unobtainable (issues #1, #2).** The
+  docs told users to "apply 4:2:2 first (`hdcomp0`, from Arcane Lantern's kit)", but
+  that component isn't shipped and isn't in ArcaneLantern. HD 4:2:2 is **self-contained
+  in this repo** via the `hd-422-*` commands (descriptor-only flips) — no external
+  component needed. Corrected the prereq note, the prerequisites list, and the 4K-status
+  line. (4K 4:2:2 remains broken regardless — it is not an `hdcomp0` dependency.)
+
 ## [Unreleased]
 
 ### Fixed (documentation correction)
@@ -99,6 +114,7 @@ First public release.
 ### Credits
 Based on [Arcane Lantern](https://github.com/ArcaneLantern)'s a7 III open-gate test kit (jiritsu method, m3og framework, `hdcomp0`/`hd120` components). Uses [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) by ma1co.
 
+[0.4.1]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.4.1
 [0.4.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.4.0
 [0.3.0]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.3.0
 [0.2.1]: https://github.com/amjadnab/a7iii-encoder-mods/releases/tag/v0.2.1

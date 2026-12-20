@@ -62,14 +62,17 @@ to firmware 4.04 and must not be used on any other version.**
 | 100p enable | `hd100` | enable 100p/120p HFR | ✅ |
 | 1080p120 4:2:2 | `hd-422-120p-v2` | 1080p120 10-bit 4:2:2 (5-field) | ✅ C0007 205M |
 
-Apply **4:2:2 first** (`hdcomp0`, from Arcane Lantern's kit) — the bitrate mods
-raise the ceiling; 4:2:2 chroma comes from that component. Each `-off` reverts.
+Apply **4:2:2 first** with the matching `hd-422-*` command from the table above —
+the bitrate mods only raise the ceiling; the 4:2:2 chroma is the descriptor flip
+those commands do themselves. **No external component (no `hdcomp0`) is needed** —
+HD 4:2:2 is self-contained in this repo. Each `-off` reverts.
 
-> **S-Log3 note:** `hdcomp0` writes the 4:2:2 descriptor on several records plus
-> their sub-descriptors; with a log picture profile this corrupts the HD preview
-> (red striped live view). For clean 1080p **25p** 4:2:2 under S-Log3 use
-> `hd-422-pal` instead — it flips only the real 25p record's descriptor
-> (`0x63e3458d`, `64 29 01 00 05 07` → `7a 29 02 01 04 06`), no sub-descriptor.
+> **S-Log3 note:** a *broad* 4:2:2 flip that rewrites several records plus their
+> sub-descriptors (the early ArcaneLantern `hdcomp0` approach) corrupts the HD
+> preview under a log profile (red striped live view). The `hd-422-*` commands here
+> avoid that — each flips only one real record's descriptor (e.g. `hd-422-pal`: the
+> 25p record `0x63e3458d`, `64 29 01 00 05 07` → `7a 29 02 01 04 06`, no
+> sub-descriptor), so they stay clean under S-Log3.
 
 All-intra needs enough bitrate to hold up: pair HD with `hd-br194` and 4K with
 `uhd-br300` — the `hd-alli-194` and `uhd-alli-300` commands apply both at once.
@@ -99,8 +102,8 @@ See **[FINDINGS.md](FINDINGS.md)**:
 - macOS or Linux, Python 3, `libusb`.
 - [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) cloned to `tools/Sony-PMCA-RE`.
 - `pip install ziglang` to build the helpers (bare-metal ARM, no libc).
-- Arcane Lantern's `hdcomp0` (4:2:2) and `hd120` components for the full set —
-  get them from [their kit](https://github.com/ArcaneLantern).
+No external encoder component is required — HD 4:2:2 (all framerates, incl. 120p
+via `hd-422-120p-v2`) ships in this repo as the `hd-422-*` commands.
 
 ## Install
 
@@ -195,7 +198,7 @@ stream, but every frame is corrupt (magenta chroma blocks + horizontal row teari
 worsening through the clip) — reproduced on multiple bitrates (125/250/300M), both
 Long-GOP and all-intra, a slow card and a fast card, and across cold boots.
 
-**HD 4:2:2 uses the same `hdcomp0` descriptor transform and is clean**, so the fault
+**HD 4:2:2 uses the same descriptor transform (the in-repo `hd-422-*` commands) and is clean**, so the fault
 is specific to the 4K record.
 
 **Progress (17 Dec) — root bug found, half-fixed:** diffing the descriptor transforms,
@@ -234,9 +237,12 @@ bitrate mods; HD = full 4:2:2.
 four actions (Apply all · Make permanent · Revert RAM · Revert flash) and the
 claim-race streamed **live inside the app** (no Terminal window).
 
-**Prebuilt (Apple Silicon):** grab `a7-III-Cine-v0.4.0-macos-arm64.zip` from the
+**Prebuilt (Apple Silicon):** grab `a7-III-Cine-v0.4.1-macos-arm64.zip` from the
 [latest release](https://github.com/amjadnab/a7iii-encoder-mods/releases/latest),
-unzip, move to `/Applications`. It expects `run.sh` at `~/a7iii-encoder-mods/run.sh`.
+unzip, move to `/Applications`. It looks for `run.sh` at `~/a7iii-encoder-mods/run.sh`
+(or `~/sony-a7iii/re/run.sh`); if it's elsewhere, the app prompts you to pick it once
+and remembers the choice. (v0.4.0 had a hardcoded build path that only worked on the
+machine it was compiled on — fixed in v0.4.1.)
 Ad-hoc signed → first launch: right-click → Open (or `xattr -cr "a7 III Cine.app"`).
 
 **Build your own** (points it at any `run.sh`):
